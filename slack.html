@@ -1213,40 +1213,55 @@
     crawl: { thread: 't2', label: '7 · Every page, read', next: 'grind', msgs: [
       { from: 'kite', ts: '10:03 AM', html: 'Here’s what your three websites are made of — every page counted and read:', card: CARD_SCAN }
     ]},
-    grind: { thread: 't2', label: '8 · Which services deploy you', next: 'services', msgs: [
+    grind: { thread: 't2', label: '8 · Which services deploy you', next: 'messq', msgs: [
       { from: 'kite', ts: '10:04 AM', html: 'Then I dug into the code itself, to learn <strong>which services put your websites onto the internet</strong> and keep them running. You never have to read this — but you’re welcome to peek at me working 👇', card: CARD_GRIND }
     ]},
-    services: { thread: 't2', label: '9 · In plain words', next: 'accessask', msgs: [
-      { from: 'kite', ts: '10:05 AM', html: 'In plain words: <strong>four services power everything</strong> —', card: CARD_SERVICES }
+    messq: { thread: 't2', label: '9 · The honesty fork', msgs: [
+      { from: 'kite', ts: '10:05 AM', html: 'One thing before the pretty charts, because I’ll never hide things from you: the deep read also found… <strong>a bit of a tangle</strong> 😅 Your codebase is more complicated than your websites deserve — several frameworks doing the same job, a pile of small errors, a couple of half-finished projects. <strong>Completely normal</strong> for sites that grew over the years — and completely fixable without you. <strong>How much detail do you want?</strong>' }
+    ], choice: {
+      a: { label: 'Give it to me straight — how bad?', next: 'messA',
+           reply: { from: 'you', ts: '10:05 AM', html: 'Give it to me straight 😬 <strong>How bad is it?</strong>' } },
+      b: { label: 'Spare me — just fix it quietly', next: 'messB',
+           reply: { from: 'you', ts: '10:05 AM', html: 'Honestly? Spare me the details — <strong>just fix it quietly</strong>.' } }
+    }},
+    messA: { thread: 't2', label: '9A · The full damage report', next: 'services', msgs: [
+      { from: 'kite', ts: '10:06 AM', html: 'Respect. Here’s the unvarnished version:', card: CARD_MESS },
+      { from: 'kite', ts: '10:06 AM', html: 'The important part: <strong>you never have to touch any of this.</strong> I fix a little every week, quietly, and nothing ships without a preview. 📈' }
     ]},
-    accessask: { thread: 't2', label: '10 · The admin-access ask', msgs: [
-      { from: 'kite', ts: '10:06 AM', html: 'To actually run these for you, <strong>I’ll need admin access to each one — Vercel, AWS and Resend.</strong> You approve once; I handle the busywork forever. <em>(Little idea for later: <strong>if you want, we can also use Cloudflare</strong> — it makes sites faster and safer. Totally optional — I’ll bring it up at the right moment.)</em>' }
+    messB: { thread: 't2', label: '9B · “Just fix it quietly”', next: 'services', msgs: [
+      { from: 'kite', ts: '10:06 AM', html: 'Say no more 🤫 <strong>Background cleanup is now part of my job.</strong> You’ll only notice things getting faster and cheaper. If a fix ever genuinely needs your opinion, I’ll ask in one plain sentence — promise.' }
+    ]},
+    services: { thread: 't2', label: '10 · In plain words', next: 'accessask', msgs: [
+      { from: 'kite', ts: '10:07 AM', html: 'Now the pretty chart 😄 In plain words: <strong>four services power everything</strong> —', card: CARD_SERVICES }
+    ]},
+    accessask: { thread: 't2', label: '11 · The admin-access ask', msgs: [
+      { from: 'kite', ts: '10:08 AM', html: 'To actually run these for you, <strong>I’ll need admin access to each one — Vercel, AWS and Resend.</strong> You approve once; I handle the busywork forever. <em>(Little idea for later: <strong>if you want, we can also deploy to Cloudflare</strong> — pure speed and ease. Totally optional — I’ll bring it up at the right moment.)</em>' }
     ], choice: {
       a: { label: 'Grant admin access to all three', next: 'grant',
            reply: { from: 'you', ts: '10:08 AM', html: 'Okay — <strong>granting admin access</strong> to Vercel, AWS and Resend. ✅' } },
       b: { label: 'Wait — what can you DO with admin?', next: 'safe',
            reply: { from: 'you', ts: '10:08 AM', html: 'Hold on — what exactly <em>can</em> you do with admin access? 🤔' } }
     }},
-    safe: { thread: 't2', label: '11B · A fair question', next: 'grant', msgs: [
+    safe: { thread: 't2', label: '12B · A fair question', next: 'grant', msgs: [
       { from: 'kite', ts: '10:09 AM', html: 'Great question — you should <em>always</em> ask that 👏 Here’s the plain answer:', card: CARD_SAFE },
       { from: 'kite', ts: '10:09 AM', html: 'And because trust is shown, not promised — here’s <strong>your off switch</strong>:', card: CARD_OFFSWITCH },
       { from: 'you', ts: '10:10 AM', html: 'Okay, the Disconnect button next to everything sold me 😄 <strong>Go ahead.</strong> ✅' }
     ]},
-    grant: { thread: 't2', label: '12 · Three approval screens', next: 'vault', msgs: [
+    grant: { thread: 't2', label: '13 · Three approval screens', next: 'vault', msgs: [
       { from: 'kite', ts: '10:10 AM', html: 'Brilliant. Connecting to each one now — you’ll see three quick approval screens, just like the GitHub one:', card: CARD_ACCESS }
     ]},
-    vault: { thread: 't2', label: '13 · Secrets → secret manager', next: 'vaultdone', msgs: [
+    vault: { thread: 't2', label: '14 · Secrets → a better vault', next: 'vaultdone', msgs: [
       { from: 'kite', ts: '10:11 AM', html: 'One last piece of housekeeping. Your sites use <strong>three secret keys</strong> — think of them as passwords for those services. <strong>I’ll take you to the secret manager</strong> to paste them; they’re encrypted there and never shown in this chat:', card: CARD_VAULT }
     ]},
-    vaultdone: { thread: 't2', label: '14 · All set', next: 'honest', msgs: [
+    vaultdone: { thread: 't2', label: '15 · All set', next: 'honest', msgs: [
       { from: 'you', ts: '10:13 AM', html: 'Pasted all three in the secret manager. 🔐' },
       { from: 'kite', ts: '10:13 AM', html: 'Perfect — that’s everything I need. Give me a little while to think it all over… then I’ll post my <strong>honest review</strong> in a new thread 🧵' }
     ]},
 
-    honest: { thread: 't3', label: '15 · Honest: I didn’t love it', next: 'move', msgs: [
+    honest: { thread: 't3', label: '16 · Honest: I didn’t love it', next: 'move', msgs: [
       { from: 'kite', ts: '10:21 AM', html: 'Straight talk, because you deserve it: <strong>I’ve analysed your websites and… I didn’t like everything I saw</strong> 😬 Nothing is broken! But the way <code>docs</code> is hosted makes your life harder — and pricier — than it needs to be. <strong>If we place it better, it will be much better.</strong>' }
     ]},
-    move: { thread: 't3', label: '16 · The big recommendation', msgs: [
+    move: { thread: 't3', label: '17 · The big recommendation', msgs: [
       { from: 'kite', ts: '10:22 AM', html: 'Here’s the one big change I recommend: <strong>move docs from AWS to Vercel</strong> — the same home your other two sites already live in. Way less deployment complexity:', card: CARD_MOVE }
     ], choice: {
       a: { label: 'Yes — move docs to Vercel', next: 'cfq',
@@ -1254,24 +1269,24 @@
       b: { label: 'Keep AWS for now', next: 'keepaws',
            reply: { from: 'you', ts: '10:24 AM', html: 'Let’s keep AWS for now — maybe later.' } }
     }},
-    keepaws: { thread: 't3', label: '17B · Your call — AWS stays', next: 'cfq', msgs: [
+    keepaws: { thread: 't3', label: '18B · Your call — AWS stays', next: 'cfq', msgs: [
       { from: 'kite', ts: '10:25 AM', html: 'Totally your call — and it stays your call 🤝 I’ll automate all six AWS pieces so you never have to touch them. Honest note: the complexity doesn’t go away, I just babysit it. If it ever bites us, I’ll gently show you this thread again 😄' }
     ]},
-    cfq: { thread: 't3', label: '18 · The Cloudflare option', msgs: [
-      { from: 'kite', ts: '10:26 AM', html: 'And the optional idea I promised: <strong>if you want, we can put Cloudflare in front of your websites.</strong> In plain words:', card: CARD_CF }
+    cfq: { thread: 't3', label: '19 · Deploy to Cloudflare?', msgs: [
+      { from: 'kite', ts: '10:26 AM', html: 'And the optional idea I promised. If you want the last word in <strong>speed and ease</strong>: we can <strong>deploy your websites to Cloudflare</strong>. In plain words:', card: CARD_CF }
     ], choice: {
-      a: { label: 'Yes — add Cloudflare', next: 'cfyes',
-           reply: { from: 'you', ts: '10:27 AM', html: 'Yes please — <strong>add Cloudflare</strong>. 🛡️' } },
-      b: { label: 'Not right now', next: 'cfno',
-           reply: { from: 'you', ts: '10:27 AM', html: 'Not right now — maybe later.' } }
+      a: { label: 'Yes — deploy to Cloudflare', next: 'cfyes',
+           reply: { from: 'you', ts: '10:27 AM', html: 'Yes please — <strong>deploy to Cloudflare</strong>. Speed! ⚡' } },
+      b: { label: 'Not now — keep things as they are', next: 'cfno',
+           reply: { from: 'you', ts: '10:27 AM', html: 'Not right now — let’s keep things as they are. Maybe later.' } }
     }},
-    cfyes: { thread: 't3', label: '19A · Shield up', next: function (ch) { return ch.move === 'a' ? 'awsq' : 'payoff'; }, msgs: [
-      { from: 'kite', ts: '10:28 AM', html: 'Great choice — I’ll set it up tonight. Your visitors will feel the speed by tomorrow morning. ⚡' }
+    cfyes: { thread: 't3', label: '20A · Live on Cloudflare', next: function (ch) { return ch.move === 'a' ? 'awsq' : 'payoff'; }, msgs: [
+      { from: 'kite', ts: '10:28 AM', html: 'Done tonight — and here’s exactly what your visitors will feel:', card: CARD_CF_LIVE }
     ]},
-    cfno: { thread: 't3', label: '19B · No problem', next: function (ch) { return ch.move === 'a' ? 'awsq' : 'payoff'; }, msgs: [
+    cfno: { thread: 't3', label: '20B · No problem', next: function (ch) { return ch.move === 'a' ? 'awsq' : 'payoff'; }, msgs: [
       { from: 'kite', ts: '10:28 AM', html: 'No problem at all — it’s one click whenever you’re curious. Nothing else changes.' }
     ]},
-    awsq: { thread: 't3', label: '20 · The disconnect moment', msgs: [
+    awsq: { thread: 't3', label: '21 · The disconnect moment', msgs: [
       { from: 'kite', ts: '10:29 AM', html: 'One more thing — a tidy-up I promised myself. Once docs moves to Vercel, <strong>I no longer need AWS at all</strong>. I don’t like holding keys I don’t use. <strong>Want me to disconnect my own AWS access?</strong>' }
     ], choice: {
       a: { label: 'Yes — disconnect AWS', next: 'awsoff',
@@ -1279,25 +1294,25 @@
       b: { label: 'Keep it connected, just in case', next: 'awskeep',
            reply: { from: 'you', ts: '10:30 AM', html: 'Keep it connected for now — just in case.' } }
     }},
-    awsoff: { thread: 't3', label: '20A · Access revoked, live', next: 'payoff', msgs: [
+    awsoff: { thread: 't3', label: '21A · Access revoked, live', next: 'payoff', msgs: [
       { from: 'kite', ts: '10:30 AM', html: 'Done — and I want you to <strong>watch me do it</strong>, because this button is the whole point:', card: CARD_AWSOFF },
       { from: 'kite', ts: '10:31 AM', html: 'That’s how leaving works too, by the way — same button, any service, any time. <strong>Including me.</strong> 🤝', reacts: ['🤯 3', '🙌 4'] }
     ]},
-    awskeep: { thread: 't3', label: '20B · Your keys, your call', next: 'payoff', msgs: [
+    awskeep: { thread: 't3', label: '21B · Your keys, your call', next: 'payoff', msgs: [
       { from: 'kite', ts: '10:30 AM', html: 'Kept — and that’s always your call, never mine. Whenever you’re ready, it’s the <strong>Disconnect</strong> button on your Integrations page, one click, done. I’ll never make leaving hard. 🤝' }
     ]},
-    payoff: { thread: 't3', label: '21 · Hands-off from here', next: 'perf', msgs: [
+    payoff: { thread: 't3', label: '22 · Hands-off from here', next: 'perf', msgs: [
       { from: 'kite', ts: '10:32 AM', html: 'While I work, I’ll also quietly tidy three little things I spotted:', card: CARD_PATTERNS },
       { from: 'kite', ts: '10:33 AM', html: 'And that’s the whole setup 🎉 From here on: <strong>you ask in plain English, I do the website things</strong> — and every connection keeps its Disconnect button right where you can see it. Welcome to hands-off websites. 🪁', reacts: ['🔥 4', '🙌 3', '🪁 2'] }
     ]},
 
-    perf: { thread: 't4', label: '22 · Check my URL', next: 'report', msgs: [
+    perf: { thread: 't4', label: '23 · Check my URL', next: 'report', msgs: [
       { from: 'kite', ts: '10:46 AM', html: 'Ooh, fun one 🤩 Give me a minute with <span class="lnk">https://appsmith.com</span> — I’m checking how fast it feels, how easily Google finds you, and how convincing the pages are…', card: CARD_PERF }
     ]},
-    report: { thread: 't4', label: '23 · Your live dashboard URL', next: 'mkideas', msgs: [
+    report: { thread: 't4', label: '24 · Your live dashboard URL', next: 'mkideas', msgs: [
       { from: 'kite', ts: '10:48 AM', html: 'And here’s the part I’m most excited to give you: <strong>your own dashboard URL</strong>. It re-checks all of this every morning — no more wondering:', card: CARD_URL }
     ]},
-    mkideas: { thread: 't4', label: '24 · Pick a focus', msgs: [
+    mkideas: { thread: 't4', label: '25 · Pick a focus', msgs: [
       { from: 'kite', ts: '10:49 AM', html: 'Now the ideas — and here the road forks. <strong>Which matters more to you right now?</strong>' }
     ], choice: {
       a: { label: 'More visitors — help people find us', next: 'seo',
@@ -1305,29 +1320,29 @@
       b: { label: 'More customers — convince who’s already here', next: 'conv',
            reply: { from: 'you', ts: '10:50 AM', html: 'More <strong>customers</strong> — traffic is okay, conversions are meh.' } }
     }},
-    seo: { thread: 't4', label: '25A · Get-found ideas + URLs', next: 'parallel', msgs: [
+    seo: { thread: 't4', label: '26A · Get-found ideas + URLs', next: 'parallel', msgs: [
       { from: 'kite', ts: '10:51 AM', html: 'Great choice. Three ideas to get you found — and <strong>each one has a preview URL you can click right now</strong>:', card: CARD_IDEAS_SEO }
     ]},
-    conv: { thread: 't4', label: '25B · Convincing ideas + URLs', next: 'parallel', msgs: [
+    conv: { thread: 't4', label: '26B · Convincing ideas + URLs', next: 'parallel', msgs: [
       { from: 'kite', ts: '10:51 AM', html: 'Great choice. Three ideas to turn visitors into customers — and <strong>each one has a preview URL you can click right now</strong>:', card: CARD_IDEAS_CONV }
     ]},
-    parallel: { thread: 't4', label: '26 · Built in parallel', next: 'week', msgs: [
+    parallel: { thread: 't4', label: '27 · Built in parallel', next: 'week', msgs: [
       { from: 'kite', ts: '10:52 AM', html: '…and one more thing 😄 <strong>While we were chatting, I was building in parallel.</strong> These improvements are already live as previews — real URLs, open them on your phone:', card: CARD_PREVIEWS },
       { from: 'kite', ts: '10:53 AM', html: 'That’s the loop from now on: <strong>you dream it, I build it, you click a URL to see it.</strong> 🪁', reacts: ['🤯 4', '🔥 3'] }
     ]},
 
-    week: { thread: 't5', label: '27 · Monday — a 30-second edit', next: 'incident', msgs: [
-      { from: 'you', ts: 'Mon 9:12 AM', html: 'Can we change the homepage headline to <strong>“Build websites by chatting”</strong>?' },
+    week: { thread: 't5', label: '28 · Monday — a 30-second edit', next: 'incident', msgs: [
+      { from: 'you', ts: 'Mon 9:12 AM', day: 'Monday', html: 'Can we change the homepage headline to <strong>“Build websites by chatting”</strong>?' },
       { from: 'kite', ts: 'Mon 9:13 AM', html: 'Done — and nothing is public until you bless it:', card: CARD_EDIT },
       { from: 'you', ts: 'Mon 9:14 AM', html: 'ship it 🚀' },
       { from: 'kite', ts: 'Mon 9:14 AM', html: 'Live ✅ <span class="lnk">https://appsmith.com</span> — total time: 2 minutes, including you.' }
     ]},
-    incident: { thread: 't5', label: '28 · Tuesday, 2 AM — while you slept', next: 'spike', msgs: [
-      { from: 'kite', ts: 'Tue 2:14 AM', html: '🚨→✅ Heads-up, <strong>no action needed</strong>: docs went down at 2:11 AM (an expired security certificate). I renewed it and had everything back in <strong>3 minutes</strong>. You were asleep. Your visitors barely noticed:', card: CARD_INCIDENT },
+    incident: { thread: 't5', label: '29 · Tuesday, 2 AM — while you slept', next: 'spike', msgs: [
+      { from: 'kite', ts: 'Tue 2:14 AM', day: 'Tuesday', html: '🚨→✅ Heads-up, <strong>no action needed</strong>: docs went down at 2:11 AM (an expired security certificate). I renewed it and had everything back in <strong>3 minutes</strong>. You were asleep. Your visitors barely noticed:', card: CARD_INCIDENT },
       { from: 'you', ts: 'Tue 8:05 AM', html: 'Wait… that happened at <strong>2 AM</strong>?? 😳 Amazing.' }
     ]},
-    spike: { thread: 't5', label: '29 · Wednesday — “why the spike?”', msgs: [
-      { from: 'you', ts: 'Wed 11:40 AM', html: 'Traffic just <strong>tripled</strong> since this morning?! Is something broken?' },
+    spike: { thread: 't5', label: '30 · Wednesday — “why the spike?”', msgs: [
+      { from: 'you', ts: 'Wed 11:40 AM', day: 'Wednesday', html: 'Traffic just <strong>tripled</strong> since this morning?! Is something broken?' },
       { from: 'kite', ts: 'Wed 11:41 AM', html: 'The opposite of broken 🎉 Your blog post hit the <strong>Hacker News front page</strong>: <span class="lnk">news.ycombinator.com/item?id=41372…</span> — I auto-scaled the servers, speed stayed green the whole time, and <strong>214 people joined the newsletter</strong>. Want me to add a “welcome, HN readers” banner? Takes me a minute.' }
     ], choice: {
       a: { label: 'Yes — add the banner!', next: 'bannerY',
@@ -1335,19 +1350,19 @@
       b: { label: 'No — keep it clean', next: 'bannerN',
            reply: { from: 'you', ts: 'Wed 11:43 AM', html: 'Nah — keep it clean. Let the post speak for itself.' } }
     }},
-    bannerY: { thread: 't5', label: '30A · Banner up', next: 'launch', msgs: [
+    bannerY: { thread: 't5', label: '31A · Banner up', next: 'launch', msgs: [
       { from: 'kite', ts: 'Wed 11:44 AM', html: 'Banner’s live — with a special welcome and your best posts underneath: <span class="urlchip"><span class="ld"></span>appsmith.com</span> · I’ll take it down automatically when the wave passes. 🌊' }
     ]},
-    bannerN: { thread: 't5', label: '30B · Clean it stays', next: 'launch', msgs: [
+    bannerN: { thread: 't5', label: '31B · Clean it stays', next: 'launch', msgs: [
       { from: 'kite', ts: 'Wed 11:44 AM', html: 'Respect — clean it stays 🧘 I’ll just quietly keep the servers scaled until the wave passes.' }
     ]},
-    launch: { thread: 't5', label: '31 · Thursday — the launch ask', next: 'weekreport', msgs: [
-      { from: 'you', ts: 'Thu 4:30 PM', html: 'Big one: we want a <strong>summer sale</strong> to start Friday. Is that… possible?' },
+    launch: { thread: 't5', label: '32 · Thursday — the launch ask', next: 'weekreport', msgs: [
+      { from: 'you', ts: 'Thu 4:30 PM', day: 'Thursday', html: 'Big one: we want a <strong>summer sale</strong> to start Friday. Is that… possible?' },
       { from: 'kite', ts: 'Thu 4:36 PM', html: 'Very possible — I prepared the whole kit while you finished your coffee ☕', card: CARD_LAUNCH },
       { from: 'you', ts: 'Thu 4:40 PM', html: '<strong>go</strong> 🎉' }
     ]},
-    weekreport: { thread: 't5', label: '32 · Friday — your week, one card', msgs: [
-      { from: 'kite', ts: 'Fri 5:00 PM', html: 'Sale is live and selling 🛍️ And since it’s Friday — here’s your first <strong>weekly report card</strong>:', card: CARD_WEEK },
+    weekreport: { thread: 't5', label: '33 · Friday — your week, one card', msgs: [
+      { from: 'kite', ts: 'Fri 5:00 PM', day: 'Friday', html: 'Sale is live and selling 🛍️ And since it’s Friday — here’s your first <strong>weekly report card</strong>:', card: CARD_WEEK },
       { from: 'kite', ts: 'Fri 5:01 PM', html: 'One week in: you never opened a terminal, touched a server, or read a config file. <strong>That’s the product.</strong> Same time next Friday 📬 🪁', reacts: ['🏆 5', '🔥 4', '🪁 3'] }
     ]}
   };
@@ -1463,6 +1478,15 @@
       '<div class="tl2"><b>2:12 AM</b><span>Kite issued and installed a fresh certificate.</span></div>' +
       '<div class="tl2"><b>2:13 AM</b><span>Service restarted, every page re-checked.</span></div>' +
       '<div class="tl2"><b>2:14 AM</b><span><b>All green.</b> Owner notified in Slack — no action needed.</span></div></div>', true);
+    if (u.indexOf('kite.ai/appsmith/vault') === 0) return pvShell(u,
+      '<span class="statuschip">✓ 0 UNUSUAL READS — ALL CLEAR</span>' +
+      '<div class="hero" style="text-align:left;padding:12px 24px 8px;"><h2 style="font-size:19px;">Vault audit log</h2><p style="margin:0;max-width:none;">Every time a secret is read, by what, and why — nothing happens off the record.</p></div>' +
+      '<div class="tline">' +
+      '<div class="tl2"><b>Fri 5:02 PM</b><span><b>RESEND_API_KEY</b> read by deploy #418 (blog) — weekly digest send</span></div>' +
+      '<div class="tl2"><b>Fri 8:00 AM</b><span><b>STRIPE_SECRET_KEY</b> read by sale launch — created coupon SUMMER20</span></div>' +
+      '<div class="tl2"><b>Thu 11:04 PM</b><span><b>DATABASE_URL</b> read by nightly backup — completed ✓</span></div>' +
+      '<div class="tl2"><b>in 90 days</b><span>Next automatic key rotation — you’ll get a one-line note here when it happens</span></div>' +
+      '</div>', true);
     if (u.indexOf('kite.ai/appsmith/links') === 0) return pvShell(u,
       '<div class="hero" style="text-align:left;padding:22px 24px 10px;"><h2 style="font-size:19px;">9 broken links</h2><p style="margin:0;max-width:none;">Google keeps tripping on these — I can fix all of them in one go.</p></div>' +
       '<div class="rowlist"><div class="rowitem"><b>/old-pricing</b> → 404 · linked from 3 pages</div><div class="rowitem"><b>/team-2023</b> → 404 · linked from the footer</div><div class="rowitem"><b>/docs/v1/setup</b> → 404 · linked from 12 blog posts</div><div class="rowitem" style="border-bottom:none;color:#999;">…and 6 more</div></div>', true);
