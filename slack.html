@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kite AI — Slack demo · the guided conversation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:        #fafaf6;
+    --bg-2:      #f4f2eb;
+    --panel:     #ffffff;
+    --ink:       #0a0a0a;
+    --text:      #1a1a1a;
+    --text-2:    #4a4a4a;
+    --muted:     #8a8a8a;
+    --faint:     #c9c9c9;
+    --border:    #e8e5dc;
+    --border-2:  #d8d4c8;
+    --dot:       rgba(0,0,0,0.045);
+    --green:      #047857;
+    --green-soft: #ecfdf5;
+    --green-line: #6ee7b7;
+    --amber:      #a16207;
+    --amber-soft: #fefce8;
+    --amber-line: #fcd34d;
+    --blue:       #1d4ed8;
+    --blue-soft:  #eff6ff;
+    --blue-line:  #93c5fd;
+    --gold-tint:  #fef3c7;
+    --kite:       #e8501f;
+    --kite-soft:  #fff4ef;
+    --kite-line:  #ffc9b3;
+    --slack:      #4a154b;
+    --slack-2:    #3f0e40;
+    --slack-hi:   #1164a3;
+    --shadow-sm:  0 1px 0 rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md:  0 1px 0 rgba(0,0,0,0.02), 0 8px 24px rgba(0,0,0,0.06);
+    --shadow-lg:  0 1px 0 rgba(0,0,0,0.02), 0 20px 60px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.011em;
+    position: relative;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(1400px 800px at 50% 0%, #000 30%, transparent 80%);
+            mask-image: radial-gradient(1400px 800px at 50% 0%, #000 30%, transparent 80%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .meshbg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .blob { position: absolute; width: 700px; height: 700px; border-radius: 50%; filter: blur(120px); opacity: 0.20; animation: drift 20s ease-in-out infinite; }
+  .blob.b1 { background: var(--kite-line); top: -200px; left: -200px; }
+  .blob.b2 { background: var(--blue-line); bottom: 0; right: -200px; animation-delay: -7s; }
+  @keyframes drift { 0%, 100% { transform: translate(0,0) scale(1); } 50% { transform: translate(80px, -60px) scale(1.15); } }
+
+  .wrap { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 32px 24px 80px; }
+  ::selection { background: var(--gold-tint); color: var(--ink); }
+
+  /* Topbar (shared with the other pages) */
+  .topbar {
+    position: sticky; top: 16px; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 40px; padding: 10px 14px;
+    background: rgba(255,255,255,0.78);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+  .mark { width: 36px; height: 36px; border-radius: 9px; background: var(--ink); display: grid; place-items: center; box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 6px 14px rgba(0,0,0,0.12); position: relative; overflow: hidden; }
+  .mark::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,0.18), transparent 40%); }
+  .mark svg { width: 18px; height: 18px; color: #fff; position: relative; z-index: 1; }
+  .brand-text .t { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand-text .s { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .nav { display: flex; align-items: center; gap: 6px; }
+  .nav a { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-2); text-decoration: none; padding: 7px 12px; border-radius: 9px; border: 1px solid transparent; transition: background .2s ease, color .2s ease; }
+  .nav a:hover { background: var(--bg-2); color: var(--ink); }
+  .nav a.active { background: var(--ink); color: #fff; }
+  @media (max-width: 640px) { .nav a { padding: 6px 9px; font-size: 10.5px; } .brand-text .s { display:none; } }
+
+  /* Hero */
+  .hero { margin-bottom: 26px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.18em; margin-bottom: 16px; display: inline-flex; align-items: center; gap: 10px; }
+  .eyebrow::before { content: ""; width: 18px; height: 1px; background: linear-gradient(90deg, transparent, var(--text-2)); }
+  h1 { margin: 0; font-family: 'Fraunces', 'Inter', serif; font-size: clamp(32px, 5vw, 52px); font-weight: 500; letter-spacing: -0.034em; line-height: 1.04; color: var(--ink); }
+  h1 .kite { color: var(--kite); font-style: italic; font-weight: 500; }
+  h1 .purple { color: var(--slack); font-style: italic; font-weight: 500; }
+  h1 .light { color: #a7a194; font-weight: 500; }
+  .dek { margin: 18px 0 0; color: var(--text-2); font-size: 14.5px; max-width: 800px; line-height: 1.65; }
+  .dek strong { color: var(--ink); font-weight: 600; }
+  .dek kbd { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; background: #fff; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border-2); border-bottom-width: 2px; color: var(--ink); }
+
+  /* ============ The Slack window ============ */
+  .slackframe { margin-top: 28px; background: var(--panel); border: 1px solid var(--border-2); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-lg); position: relative; }
+  .slackframe .chrome { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: linear-gradient(180deg, #f7f5ef, #f0ede4); border-bottom: 1px solid var(--border-2); }
+  .slackframe .dots { display: flex; gap: 6px; }
+  .slackframe .dots i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .slackframe .dots i:nth-child(1){ background:#ec6a5e; } .slackframe .dots i:nth-child(2){ background:#f4bf4f; } .slackframe .dots i:nth-child(3){ background:#61c554; }
+  .slackframe .url { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-2); background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 4px 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .slackbody, .slacktop { font-family: 'Lato', 'Inter', -apple-system, sans-serif; letter-spacing: 0; }
+
+  /* Purple client top bar: history nav + global search */
+  .slacktop { display: flex; align-items: center; gap: 12px; background: var(--slack); padding: 6px 14px; border-bottom: 1px solid rgba(0,0,0,0.25); user-select: none; }
+  .slacktop .hnav { display: flex; gap: 4px; color: rgba(255,255,255,0.75); font-size: 15px; }
+  .slacktop .hnav span { padding: 2px 7px; border-radius: 6px; }
+  .slacktop .hnav span.dim { opacity: 0.4; }
+  .slacktop .search { flex: 1; max-width: 560px; margin: 0 auto; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); color: rgba(255,255,255,0.88); border-radius: 6px; font-size: 12.5px; padding: 4px 10px; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; }
+  .slacktop .search .mag { font-size: 11px; opacity: 0.8; }
+  .slacktop .qm { color: rgba(255,255,255,0.75); font-size: 13px; border: 1.5px solid rgba(255,255,255,0.55); border-radius: 50%; width: 19px; height: 19px; display: grid; place-items: center; font-weight: 700; flex: none; }
+
+  .slackbody { display: grid; grid-template-columns: 232px minmax(0, 1fr) minmax(340px, 400px); height: clamp(560px, 74vh, 760px); }
+  @media (max-width: 1020px) { .slackbody { grid-template-columns: minmax(0, 1fr) minmax(320px, 380px); } .sidebar { display: none; } }
+  @media (max-width: 780px) { .slackbody { grid-template-columns: 1fr; } .chatpane { display: none; } }
+
+  /* Sidebar */
+  .sidebar { background: linear-gradient(180deg, var(--slack) 0%, var(--slack-2) 100%); color: rgba(255,255,255,0.72); padding: 14px 0 18px; font-size: 13.5px; user-select: none; overflow-y: auto; }
+  .sidebar .ws { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 14px; border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 12px; }
+  .sidebar .ws .wname { color: #fff; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 7px; }
+  .sidebar .ws .wname .st { width: 9px; height: 9px; border-radius: 50%; background: #2bac76; box-shadow: 0 0 0 2px rgba(43,172,118,0.25); }
+  .sidebar .sect { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: rgba(255,255,255,0.55); padding: 10px 16px 5px; display: flex; align-items: center; gap: 6px; }
+  .sidebar .sect .car { font-size: 9px; }
+  .sidebar .ch { display: flex; align-items: center; gap: 8px; padding: 4px 16px; cursor: default; border-radius: 0; line-height: 1.5; }
+  .sidebar .ch .h { opacity: 0.65; font-weight: 500; }
+  .sidebar .ch.active { background: var(--slack-hi); color: #fff; font-weight: 500; }
+  .sidebar .ch.active .h { opacity: 0.95; }
+  .sidebar .dm { display: flex; align-items: center; gap: 8px; padding: 4px 16px; }
+  .sidebar .dm .pres { width: 8px; height: 8px; border-radius: 50%; background: #2bac76; flex: none; }
+  .sidebar .dm .pres.away { background: transparent; border: 1.5px solid rgba(255,255,255,0.45); }
+  .sidebar .dm .ai { width: 16px; height: 16px; border-radius: 4px; background: var(--kite); display: inline-grid; place-items: center; flex: none; }
+  .sidebar .dm .ai svg { width: 9px; height: 9px; color: #fff; }
+  .sidebar .badge { margin-left: auto; background: #cd2553; color: #fff; font-size: 10.5px; font-weight: 700; border-radius: 9px; padding: 1px 7px; }
+
+  /* Channel pane */
+  .chatpane { display: flex; flex-direction: column; background: #fff; min-width: 0; min-height: 0; overflow: hidden; }
+  .chathead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #e2e2e0; }
+  .chathead .cname { font-weight: 700; font-size: 15px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .chathead .cname .h { color: var(--muted); font-weight: 500; }
+  .chathead .ctopic { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chathead .cright { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .mempile { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e2e2e0; border-radius: 6px; padding: 3px 8px 3px 4px; }
+  .mempile .pa { display: flex; }
+  .mempile .pa i { width: 20px; height: 20px; border-radius: 5px; display: inline-grid; place-items: center; color: #fff; font-size: 10px; font-weight: 700; border: 1.5px solid #fff; }
+  .mempile .pa i + i { margin-left: -5px; }
+  .mempile .pa i.k { background: linear-gradient(150deg, #ff7a47, var(--kite)); }
+  .mempile .pa i.s { background: linear-gradient(150deg, #10b981, var(--green)); }
+  .mempile .pa i.p { background: linear-gradient(150deg, #818cf8, #4f46e5); }
+  .mempile b { font-size: 12px; color: var(--text-2); font-weight: 700; }
+  .hico { color: var(--text-2); font-size: 14px; padding: 4px 7px; border-radius: 6px; }
+  .hico:hover { background: #f2f2f0; }
+  .bookbar { display: flex; align-items: center; gap: 14px; padding: 6px 18px; border-bottom: 1px solid #e2e2e0; font-size: 12.5px; color: var(--text-2); user-select: none; }
+  .bookbar .dv { width: 1px; height: 14px; background: #e2e2e0; }
+  .bookbar span { display: inline-flex; align-items: center; gap: 6px; }
+
+  .msgs { flex: 1; overflow-y: auto; padding: 18px 20px 12px; scroll-behavior: smooth; min-height: 0; }
+  .daybreak { display: flex; align-items: center; gap: 12px; margin: 2px 0 16px; }
+  .daybreak::before, .daybreak::after { content: ""; flex: 1; height: 1px; background: #e6e6e4; }
+  .daybreak span { font-size: 12px; font-weight: 700; color: var(--text-2); border: 1px solid #e6e6e4; border-radius: 999px; padding: 3px 12px; background: #fff; }
+
+  /* Thread affordances in the channel */
+  .threadbar { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 5px 9px; border: 1px solid transparent; border-radius: 8px; cursor: default; transition: border-color .15s ease, background .15s ease; }
+  .msg:hover .threadbar { border-color: #e6e6e4; background: #fff; }
+  .threadbar .tavs { display: flex; gap: 3px; }
+  .threadbar .tavs i { width: 20px; height: 20px; border-radius: 5px; display: inline-grid; place-items: center; color: #fff; font-size: 10px; font-weight: 700; }
+  .threadbar .tavs i.k { background: linear-gradient(150deg, #ff7a47, var(--kite)); }
+  .threadbar .tavs i.k svg { width: 10px; height: 10px; }
+  .threadbar .tavs i.y { background: linear-gradient(150deg, #10b981, var(--green)); }
+  .threadbar .tbn { font-size: 12.5px; font-weight: 700; color: var(--slack-hi); }
+  .threadbar .tbv { font-size: 12px; color: var(--muted); display: none; }
+  .msg:hover .threadbar .tbv { display: inline; }
+  .threadbar .tblast { font-size: 12px; color: var(--muted); }
+
+  /* Thread pane (right) */
+  .threadpane { display: flex; flex-direction: column; background: #fff; border-left: 1px solid #e2e2e0; min-width: 0; min-height: 0; overflow: hidden; }
+  .threadhead { display: flex; align-items: baseline; gap: 8px; padding: 13px 16px; border-bottom: 1px solid #e2e2e0; }
+  .threadhead .tt { font-weight: 800; font-size: 15px; color: var(--ink); }
+  .threadhead .tc { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .threadhead .tc .h { opacity: 0.7; }
+  .threadhead .tx { margin-left: auto; color: var(--muted); font-size: 14px; cursor: default; align-self: center; }
+  .threadpane .msgs { padding: 14px 14px 10px; }
+  .threadpane .card { max-width: none; }
+  .replydiv { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; }
+  .replydiv::after { content: ""; flex: 1; height: 1px; background: #e6e6e4; }
+  .replydiv span { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .threadpane .composer { padding: 8px 14px 14px; }
+  .threadpane .also { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); margin-top: 7px; }
+  .threadpane .also .cb { width: 13px; height: 13px; border: 1.5px solid #b9b9b6; border-radius: 3px; display: inline-block; flex: none; }
+
+  .msg { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 5px 6px; border-radius: 8px; margin-bottom: 4px; animation: msgin .32s cubic-bezier(0.2,0.8,0.2,1); position: relative; }
+  @keyframes msgin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .msg:hover { background: #f8f8f7; }
+  .hoveracts { position: absolute; top: -15px; right: 10px; display: none; align-items: center; background: #fff; border: 1px solid #dddddc; border-radius: 7px; padding: 2px 3px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 2; user-select: none; }
+  .msg:hover .hoveracts { display: inline-flex; }
+  .hoveracts span { padding: 3px 6px; border-radius: 5px; font-size: 13px; cursor: default; }
+  .hoveracts span:hover { background: #f2f2f0; }
+  .msg .av { width: 38px; height: 38px; border-radius: 8px; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 15px; color: #fff; overflow: hidden; position: relative; }
+  .msg .av.kite { background: linear-gradient(150deg, #ff7a47, var(--kite)); box-shadow: 0 1px 0 rgba(255,255,255,0.2) inset; }
+  .msg .av.kite svg { width: 18px; height: 18px; }
+  .msg .av.you { background: linear-gradient(150deg, #10b981, var(--green)); }
+  .msg .body { min-width: 0; }
+  .msg .who { display: flex; align-items: baseline; gap: 7px; margin-bottom: 1px; }
+  .msg .who .n { font-weight: 900; font-size: 14px; color: var(--ink); letter-spacing: 0; }
+  .msg .who .app { font-size: 9.5px; font-weight: 700; color: var(--text-2); background: #ececeb; border-radius: 3px; padding: 1px 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .msg .who .ts { font-size: 11px; color: var(--muted); }
+  .msg .txt { font-size: 14px; line-height: 1.5; color: #1d1c1d; overflow-wrap: break-word; }
+  .msg .txt strong { font-weight: 700; }
+  .msg .txt code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #f6f6f4; padding: 1px 5px; border-radius: 4px; border: 1px solid #e4e4e2; color: #c2185b; }
+  .msg .reacts { display: flex; gap: 6px; margin-top: 6px; }
+  .msg .react { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; background: var(--blue-soft); border: 1px solid var(--blue-line); color: var(--blue); border-radius: 999px; padding: 2px 9px; font-weight: 600; }
+
+  /* Typing indicator */
+  .typing { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 5px 6px; }
+  .typing .bub { display: inline-flex; align-items: center; gap: 4px; background: #f1f1ef; border: 1px solid #e6e6e4; border-radius: 12px; padding: 10px 14px; width: fit-content; }
+  .typing .bub i { width: 7px; height: 7px; border-radius: 50%; background: #a3a39f; animation: tdot 1.1s ease-in-out infinite; }
+  .typing .bub i:nth-child(2) { animation-delay: 0.15s; }
+  .typing .bub i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes tdot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+  /* Attachment cards inside messages */
+  .card { margin-top: 8px; border: 1px solid #e2e2e0; border-left: 4px solid var(--kite); border-radius: 10px; padding: 12px 14px; background: #fff; box-shadow: var(--shadow-sm); max-width: 520px; }
+  .card .chead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .card .chead .cico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: none; }
+  .card .chead .cico.gh { background: #24292f; color: #fff; }
+  .card .chead .cico.gh svg { width: 13px; height: 13px; }
+  .card .chead .cico.lock { background: var(--amber-soft); border: 1px solid var(--amber-line); font-size: 12px; }
+  .card .chead .cico.scan { background: var(--blue-soft); border: 1px solid var(--blue-line); font-size: 12px; }
+  .card .chead .cico.rocket { background: var(--green-soft); border: 1px solid var(--green-line); font-size: 12px; }
+  .card .chead .ct { font-weight: 700; font-size: 13px; color: var(--ink); }
+  .card .chead .cs { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+  .card p.cd { margin: 0 0 10px; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+  .card p.cd strong { color: var(--ink); }
+
+  .cbtn { display: inline-flex; align-items: center; gap: 7px; font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 7px 14px; border-radius: 8px; border: 1px solid transparent; cursor: default; letter-spacing: -0.005em; }
+  .cbtn.dark { background: #1f2328; color: #fff; }
+  .cbtn.ghost { background: #fff; color: var(--text-2); border-color: var(--border-2); }
+  .cbtn.green { background: var(--green); color: #fff; }
+  .cbtn.kite { background: var(--kite); color: #fff; }
+  .cbtnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* connect card states */
+  .conn .state { display: none; }
+  .conn[data-state="idle"] .state.idle,
+  .conn[data-state="busy"] .state.busy,
+  .conn[data-state="done"] .state.done { display: block; }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(0,0,0,0.15); border-top-color: var(--ink); border-radius: 50%; display: inline-block; vertical-align: -2px; margin-right: 8px; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .okline { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--green); background: var(--green-soft); border: 1px solid var(--green-line); border-radius: 8px; padding: 8px 12px; }
+  .okline .tick { width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 11px; flex: none; }
+
+  /* permission rows */
+  .permrows { display: flex; flex-direction: column; gap: 6px; }
+  .permrow { display: flex; align-items: center; gap: 9px; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: #fcfcfb; }
+  .permrow .lvl { font-weight: 700; font-size: 9.5px; padding: 2px 7px; border-radius: 5px; letter-spacing: 0.05em; }
+  .permrow .lvl.ro { color: var(--green); background: var(--green-soft); border: 1px solid var(--green-line); }
+  .permrow .lvl.rw { color: var(--amber); background: var(--amber-soft); border: 1px solid var(--amber-line); }
+  .permrow.hot { border-color: var(--kite-line); background: var(--kite-soft); }
+  .permrow.hot .why { margin-left: auto; font-size: 9.5px; color: var(--kite); font-weight: 700; letter-spacing: 0.04em; }
+
+  /* scan progress */
+  .scanbar { height: 8px; border-radius: 999px; background: #efefed; overflow: hidden; margin: 4px 0 10px; }
+  .scanbar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--kite), #ff9a6b); transition: width 1s cubic-bezier(0.3, 0.7, 0.3, 1); }
+  .siterow { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; margin-bottom: 7px; }
+  .siterow .sn { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .siterow .scanbar { margin: 0; }
+  .siterow .sst { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); min-width: 118px; text-align: right; white-space: nowrap; }
+  .scanstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 11px; }
+  .scanstat { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #fcfcfb; text-align: center; }
+  .scanstat .n { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600; color: var(--ink); }
+  .scanstat .l { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+  /* deploy summary */
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 12.5px; }
+  .kv .k { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; padding-top: 2px; }
+  .kv .v { color: var(--text); font-weight: 600; }
+  .kv .v code { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; background: #f6f6f4; padding: 1px 5px; border-radius: 4px; border: 1px solid #e4e4e2; color: var(--ink) !important; }
+
+  /* vault rows */
+  .vault .vrow { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fcfcfb; margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+  .vault .vrow .key { font-weight: 700; color: var(--ink); }
+  .vault .vrow .val { color: var(--muted); letter-spacing: 0.14em; margin-left: auto; }
+  .vault .vrow .vst { font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; letter-spacing: 0.05em; }
+  .vault .vrow .vst.need { color: var(--amber); background: var(--amber-soft); border: 1px solid var(--amber-line); }
+  .vault .vrow.added .vst.need { display: none; }
+  .vault .vrow .vst.ok { display: none; color: var(--green); background: var(--green-soft); border: 1px solid var(--green-line); }
+  .vault .vrow.added .vst.ok { display: inline; }
+  .vault .vrow.added .val { color: var(--green); }
+  .vault .vrow .use { font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* terminal-style deep-analysis card */
+  .term { background: #0d1117; border: 1px solid #30363d; border-radius: 10px; padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 1.8; color: #c9d1d9; overflow-x: auto; }
+  .term .tl { display: none; white-space: pre-wrap; }
+  .term .tl.show { display: block; animation: msgin .18s ease; }
+  .term .cmd { color: #79c0ff; font-weight: 600; }
+  .term .dim { color: #8b949e; }
+  .term .hit { color: #ffa657; font-weight: 600; }
+  .term .path { color: #a5d6ff; }
+  .term .ok { color: #7ee787; font-weight: 700; }
+
+  /* vercel connect */
+  .cico.vc { background: #000; color: #fff; font-size: 10px; }
+
+  /* channel parent highlight + thread title */
+  .msg.selp { background: #eef6fb; }
+  .msg.selp:hover { background: #e6f1fa; }
+  .threadhead .ttl { color: var(--slack-hi); font-weight: 700; }
+
+  /* Option A / Option B choice chips */
+  .choice { display: flex; flex-direction: column; gap: 8px; margin: 8px 6px 10px 54px; max-width: 430px; animation: msgin .32s cubic-bezier(0.2,0.8,0.2,1); }
+  .chx { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--blue-line); background: var(--blue-soft); color: var(--ink); border-radius: 10px; padding: 10px 13px; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease, border-color .2s ease, background .2s ease; }
+  .chx:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .chx .ol { width: 22px; height: 22px; border-radius: 6px; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800; flex: none; }
+  .chx.b { border-color: var(--gold-line); background: var(--gold-soft); }
+  .chx.b .ol { background: var(--gold-bright); }
+  .choice.decided .chx { cursor: default; }
+  .choice.decided .chx:hover { transform: none; box-shadow: none; }
+  .choice.decided .chx:not(.sel) { opacity: 0.35; }
+  .choice.decided .chx.sel { border-color: var(--green-line); background: var(--green-soft); }
+  .choice.decided .chx.sel .ol { background: var(--green); }
+  .choice.nudge { animation: nudge .4s ease; }
+  @keyframes nudge { 0%,100% { transform: none; } 30% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
+
+  /* GitHub-setup checklist */
+  .chkrow { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--text-2); padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fcfcfb; margin-bottom: 6px; transition: border-color .25s ease, background .25s ease; }
+  .chkrow b { color: var(--ink); }
+  .chkrow .cbx2 { width: 16px; height: 16px; border: 1.5px solid var(--border-2); border-radius: 50%; display: grid; place-items: center; font-size: 9px; color: #fff; flex: none; transition: background .25s ease, border-color .25s ease; }
+  .chkrow.done { border-color: var(--green-line); background: var(--green-soft); }
+  .chkrow.done .cbx2 { background: var(--green); border-color: var(--green); }
+  .chkrow.done .cbx2::after { content: "✓"; }
+
+  /* service + access rows */
+  .svcrow { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: #fcfcfb; margin-bottom: 6px; font-size: 12.5px; color: var(--text-2); line-height: 1.45; }
+  .svcrow b { color: var(--ink); }
+  .si { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; flex: none; color: #fff; font-weight: 800; }
+  .si.vc { background: #000; font-size: 10px; }
+  .si.aws { background: #ff9900; color: #111; font-size: 8.5px; }
+  .si.rs { background: #1d4ed8; }
+  .si.st2 { background: #635bff; }
+  .si.cf { background: #f38020; }
+  .accrow { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: #fcfcfb; margin-bottom: 6px; font-size: 12.5px; transition: border-color .25s ease, background .25s ease; }
+  .accrow b { color: var(--ink); }
+  .accrow .ast { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 5px; letter-spacing: 0.05em; color: var(--amber); background: var(--amber-soft); border: 1px solid var(--amber-line); white-space: nowrap; }
+  .accrow.ok { border-color: var(--green-line); background: var(--green-soft); }
+  .accrow.ok .ast { color: var(--green); background: #fff; border-color: var(--green-line); }
+
+  /* performance meters */
+  .meterrow { display: grid; grid-template-columns: 128px 1fr 40px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
+  .meterrow .ml { font-weight: 600; color: var(--ink); }
+  .meterrow .mbar { height: 8px; border-radius: 999px; background: #efefed; overflow: hidden; }
+  .meterrow .mfill { display: block; height: 100%; width: 0%; border-radius: 999px; transition: width 1.1s cubic-bezier(0.3, 0.7, 0.3, 1); }
+  .meterrow .msc { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; text-align: right; color: var(--ink); }
+
+  /* slack-style links + unfurl */
+  .lnk { color: #1264a3; cursor: pointer; word-break: break-all; }
+  .lnk:hover { text-decoration: underline; }
+  .unfurl { display: block; margin-top: 8px; border-left: 4px solid #ddd; padding: 8px 12px; border-radius: 4px; background: #fbfbfa; max-width: 480px; }
+  .unfurl .uf { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-2); margin-bottom: 2px; }
+  .unfurl .uf .fav { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(150deg, #ff7a47, var(--kite)); display: inline-grid; place-items: center; font-size: 9px; }
+  .unfurl .ut { color: #1264a3; font-weight: 700; font-size: 13.5px; margin-bottom: 2px; cursor: pointer; }
+  .unfurl .ut:hover { text-decoration: underline; }
+  .unfurl .ud { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+  .unfurl .uu { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+
+  /* live preview URL chips */
+  .urlchip { display: inline-flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600; color: #1264a3; background: #f0f6ff; border: 1px solid var(--blue-line); border-radius: 6px; padding: 2px 8px; white-space: nowrap; cursor: pointer; }
+  .urlchip:hover { text-decoration: underline; }
+  .urlchip .ld { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
+  .svcrow .urlchip { margin-left: auto; }
+  .patt .urlchip { margin-left: 4px; vertical-align: 1px; }
+
+  /* AWS → Vercel comparison */
+  .movegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .movecol { border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; background: #fcfcfb; }
+  .movecol.bad { border-color: var(--red-line); background: var(--red-soft); }
+  .movecol.good { border-color: var(--green-line); background: var(--green-soft); }
+  .movecol h6 { margin: 0 0 6px; font-size: 10px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; }
+  .movecol.bad h6 { color: var(--red); }
+  .movecol.good h6 { color: var(--green); }
+  .movecol ul { margin: 0; padding-left: 15px; font-size: 11.5px; color: var(--text-2); line-height: 1.65; }
+  .movecol ul b { color: var(--ink); }
+  @media (max-width: 480px) { .movegrid { grid-template-columns: 1fr; } }
+
+  /* patterns list */
+  .patts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .patt { display: flex; align-items: baseline; gap: 9px; font-size: 12.5px; line-height: 1.5; color: var(--text-2); padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fcfcfb; }
+  .patt b { color: var(--ink); }
+  .patt .pn { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: var(--kite); flex: none; }
+
+  /* Composer */
+  .composer { padding: 8px 18px 14px; }
+  .cbox { border: 1px solid #c5c5c3; border-radius: 9px; background: #fff; overflow: hidden; }
+  .fmtrow { display: flex; align-items: center; gap: 1px; padding: 4px 6px; background: #f8f8f8; border-bottom: 1px solid #ececeb; color: #616061; font-size: 12px; user-select: none; }
+  .fmtrow span { padding: 3px 8px; border-radius: 4px; }
+  .fmtrow span:hover { background: #ececeb; }
+  .fmtrow .dv { width: 1px; height: 14px; background: #dcdcda; margin: 0 4px; padding: 0; }
+  .ctext { padding: 9px 12px 7px; font-size: 13.5px; color: var(--muted); }
+  .actrow { display: flex; align-items: center; gap: 1px; padding: 2px 6px 6px; }
+  .actrow span { padding: 4px 7px; border-radius: 5px; color: #616061; font-size: 13px; user-select: none; }
+  .actrow span:hover { background: #f2f2f0; }
+  .actrow .plus { border: 1px solid #dcdcda; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; padding: 0; font-size: 14px; }
+  .actrow .sendbtn { margin-left: auto; background: #007a5a; color: #fff; border-radius: 5px; padding: 3px 12px; font-size: 12px; }
+  .actrow .sendbtn:hover { background: #007a5a; }
+  .composer .hint { font-size: 10.5px; color: var(--faint); margin-top: 6px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+
+  /* ============ GitHub redirect popup ============ */
+  .ghover { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(14,14,18,0.44); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .3s ease; padding: 20px; }
+  .ghover.on { opacity: 1; pointer-events: auto; }
+  .ghwin { width: min(460px, 100%); max-height: 100%; overflow-y: auto; background: #fff; border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.2); transform: translateY(16px) scale(0.97); transition: transform .32s cubic-bezier(0.2,0.8,0.2,1); }
+  .ghover.on .ghwin { transform: none; }
+  .ghwin .chrome { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: linear-gradient(180deg, #f7f5ef, #f0ede4); border-bottom: 1px solid var(--border-2); }
+  .ghwin .chrome .dots { display: flex; gap: 6px; }
+  .ghwin .chrome .dots i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .ghwin .chrome .dots i:nth-child(1){ background:#ec6a5e; } .ghwin .chrome .dots i:nth-child(2){ background:#f4bf4f; } .ghwin .chrome .dots i:nth-child(3){ background:#61c554; }
+  .ghwin .chrome .url { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--text-2); background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .ghwin .chrome .url .padlock { font-size: 9px; color: var(--green); }
+  .ghtop { background: #24292f; color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 13.5px; }
+  .ghtop svg { width: 22px; height: 22px; fill: #fff; }
+  .ghbody { padding: 18px 20px 20px; }
+  .ghbody .appline { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
+  .ghbody .appline .appav { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(150deg, #ff7a47, var(--kite)); display: grid; place-items: center; flex: none; box-shadow: var(--shadow-sm); }
+  .ghbody .appline .appav svg { width: 20px; height: 20px; color: #fff; }
+  .ghbody .appline h5 { margin: 0; font-size: 15.5px; font-weight: 700; color: #1f2328; letter-spacing: -0.01em; }
+  .ghbody .appline .by { font-size: 11.5px; color: #656d76; margin-top: 1px; }
+  .ghq { font-size: 13px; font-weight: 600; color: #1f2328; margin: 0 0 9px; }
+  .orgrows { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+  .orgrow { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; font-size: 13px; color: #1f2328; transition: border-color .2s ease, background .2s ease, box-shadow .2s ease; }
+  .orgrow .oav { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 12px; flex: none; }
+  .orgrow .oav.me { background: linear-gradient(150deg, #10b981, var(--green)); border-radius: 50%; }
+  .orgrow .oav.org { background: #24292f; }
+  .orgrow .on { font-weight: 600; }
+  .orgrow .ot { font-size: 11px; color: #656d76; margin-left: 4px; }
+  .orgrow .radio { margin-left: auto; width: 15px; height: 15px; border: 1.5px solid #d0d7de; border-radius: 50%; position: relative; flex: none; transition: border-color .2s ease; }
+  .orgrow.sel { border-color: #0969da; background: #f0f6ff; box-shadow: 0 0 0 2px rgba(9,105,218,0.15); }
+  .orgrow.sel .radio { border-color: #0969da; }
+  .orgrow.sel .radio::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; background: #0969da; }
+  .reporows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .reporow { display: flex; align-items: center; gap: 9px; padding: 7px 11px; border: 1px solid #d0d7de; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #1f2328; transition: border-color .2s ease, background .2s ease; }
+  .reporow .cbx { width: 15px; height: 15px; border: 1.5px solid #d0d7de; border-radius: 4px; display: grid; place-items: center; color: #fff; font-size: 10px; line-height: 1; flex: none; transition: background .2s ease, border-color .2s ease; }
+  .reporow.chk { border-color: #0969da; background: #f0f6ff; }
+  .reporow.chk .cbx { background: #0969da; border-color: #0969da; }
+  .reporow.chk .cbx::after { content: "✓"; }
+  .reporow .lang { margin-left: auto; font-family: 'Inter', sans-serif; font-size: 10.5px; color: #656d76; display: inline-flex; align-items: center; gap: 5px; }
+  .reporow .lang i { width: 8px; height: 8px; border-radius: 50%; background: #3178c6; display: inline-block; }
+  .ghperm { font-size: 11.5px; color: #656d76; line-height: 1.55; border-top: 1px solid #d8dee4; padding-top: 11px; margin-bottom: 14px; }
+  .ghperm b { color: #1f2328; }
+  .ghinstall { width: 100%; border: 1px solid rgba(31,35,40,0.15); border-radius: 8px; background: #1f883d; color: #fff; font-family: inherit; font-size: 13.5px; font-weight: 700; padding: 9px 14px; cursor: default; transition: background .2s ease, transform .12s ease; }
+  .ghinstall.press { background: #166f2c; transform: scale(0.985); }
+  .ghfoot { text-align: center; font-size: 10.5px; color: #656d76; margin-top: 10px; }
+  .ghtop.vc { background: #000; }
+  .ghtop.aws { background: #232f3e; }
+  .ghtop.rs { background: #1d4ed8; }
+  .ghtop.kt { background: linear-gradient(150deg, #ff7a47, var(--kite)); }
+  .ghtop .tico { width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,0.16); display: grid; place-items: center; font-size: 11px; font-weight: 800; font-style: normal; }
+  .secrow { display: flex; align-items: center; gap: 9px; padding: 7px 11px; border: 1px solid #d0d7de; border-radius: 8px; margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #1f2328; transition: border-color .25s ease, background .25s ease; }
+  .secrow .sk { font-weight: 700; }
+  .secrow .sv { margin-left: auto; min-width: 130px; min-height: 17px; border: 1px solid #d0d7de; border-radius: 6px; padding: 3px 8px; color: #98a1aa; background: #f6f8fa; font-size: 10.5px; letter-spacing: 0.14em; }
+  .secrow .sv:empty::before { content: "paste value…"; letter-spacing: 0; font-style: italic; }
+  .secrow.filled { border-color: var(--green-line); background: var(--green-soft); }
+  .secrow.filled .sv { color: #1f2328; background: #fff; }
+
+  /* ============ Kite integrations page (redirect target) ============ */
+  .kitepage { display: grid; grid-template-columns: 148px 1fr; background: #fff; font-size: 12px; min-height: 380px; }
+  .kpside { border-right: 1px solid #eee; padding: 14px 12px; }
+  .kplogo { color: var(--kite); font-weight: 800; font-size: 17px; font-style: italic; letter-spacing: -0.03em; margin-bottom: 12px; }
+  .kpuser { border: 1px solid #eee; border-radius: 8px; padding: 6px 9px; margin-bottom: 12px; }
+  .kpuser b { display: block; font-size: 10.5px; color: #111; }
+  .kpuser span { font-size: 9.5px; color: #999; }
+  .kpnav div { padding: 5px 8px; border-radius: 6px; color: #555; margin-bottom: 2px; font-size: 11px; }
+  .kpnav div.on { background: #f0f0ee; color: #111; font-weight: 700; }
+  .kpmain { padding: 16px 18px 18px; min-width: 0; }
+  .kpmain h3 { margin: 0 0 2px; font-size: 16px; color: #111; letter-spacing: -0.01em; }
+  .kpsub { color: #888; font-size: 11px; margin-bottom: 10px; }
+  .kptabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .kptabs span { border: 1px solid #eee; border-radius: 7px; padding: 4px 10px; font-size: 10.5px; color: #777; }
+  .kptabs span.on { background: #fff; border-color: #ccc; color: #111; font-weight: 700; }
+  .kpsearch { border: 1px solid #e5e5e3; border-radius: 8px; padding: 6px 11px; color: #aaa; font-size: 11px; margin-bottom: 10px; }
+  .kprow { display: flex; align-items: center; gap: 10px; border: 1px solid #eee; border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; transition: border-color .25s ease, box-shadow .25s ease; }
+  .kprow.hl { border-color: var(--kite); box-shadow: 0 0 0 3px rgba(232,80,31,0.13); }
+  .kprow .desc { min-width: 0; flex: 1; }
+  .kprow .desc b { display: block; font-size: 12px; color: #111; }
+  .kprow .desc span { display: block; font-size: 10.5px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpbtn { border: 1px solid #ddd; border-radius: 7px; padding: 4px 13px; font-weight: 700; font-size: 11px; color: #111; background: #fff; white-space: nowrap; flex: none; transition: background .2s ease, color .2s ease; }
+  .kpbtn.press { background: var(--kite); color: #fff; border-color: var(--kite); }
+  .kpbtn.ok { color: var(--green); border-color: var(--green-line); background: var(--green-soft); }
+  .si.gh { background: #24292f; }
+  .si.gh svg { width: 13px; height: 13px; }
+  .si.sl { background: #4a154b; }
+  .si.nt { background: #fff; color: #111; border: 1px solid #ddd; }
+  @media (max-width: 560px) { .kitepage { grid-template-columns: 1fr; } .kpside { display: none; } }
+
+  /* ============ Kite secrets page (redirect target) ============ */
+  .ksecpage { display: grid; grid-template-columns: 56px 1fr; background: #fafafa; min-height: 380px; font-size: 12px; }
+  .krail { background: #fff; border-right: 1px solid #eee; padding: 10px 5px; display: flex; flex-direction: column; gap: 3px; align-items: center; }
+  .krail .klogo { color: var(--kite); font-weight: 800; font-size: 16px; font-style: italic; margin-bottom: 8px; }
+  .krail .kri { width: 46px; text-align: center; font-size: 8.5px; color: #666; padding: 6px 2px; border-radius: 8px; line-height: 1.3; }
+  .krail .kri i { display: block; font-size: 13px; font-style: normal; margin-bottom: 2px; }
+  .krail .kri.on { background: #f0f0ee; color: #111; font-weight: 700; }
+  .ksmain { min-width: 0; }
+  .kshead { display: flex; align-items: center; gap: 8px; background: #fff; border-bottom: 1px solid #eee; padding: 10px 16px; color: #111; }
+  .kshead .fw { font-weight: 700; font-size: 12.5px; }
+  .kshead .pill { border: 1px solid #eee; border-radius: 6px; padding: 2px 7px; font-size: 9.5px; color: #777; }
+  .kshead .pub { margin-left: auto; background: var(--kite); color: #fff; border-radius: 7px; padding: 4px 12px; font-weight: 700; font-size: 11px; }
+  .ksbody { padding: 14px 18px 18px; }
+  .ksbody h2 { margin: 0 0 10px; font-size: 21px; color: #111; letter-spacing: -0.01em; }
+  .ksvault { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #eee; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .ksvault .lk { width: 34px; height: 34px; border-radius: 8px; background: #f4f4f2; display: grid; place-items: center; flex: none; }
+  .ksvault b { display: block; font-size: 12px; color: #111; }
+  .ksvault .mono { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #888; }
+  .ksfile { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #111; font-weight: 700; margin: 10px 0 8px; }
+  .ksfile .cnt { background: #eee; border-radius: 5px; padding: 1px 7px; font-size: 9.5px; color: #666; font-weight: 600; }
+  .ksadd { display: flex; gap: 8px; margin-bottom: 10px; }
+  .ksadd .in { flex: 1; background: #fff; border: 1px solid #e5e5e3; border-radius: 8px; padding: 7px 10px; color: #aaa; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; }
+  .ksadd .ab { background: #e8e8e6; color: #999; border-radius: 8px; padding: 7px 12px; font-weight: 700; font-size: 11px; white-space: nowrap; }
+  .kstab { background: #fff; border: 1px solid #eee; border-radius: 10px; overflow: hidden; }
+  .kstab .th { display: grid; grid-template-columns: 160px 1fr 66px; padding: 8px 12px; font-size: 10px; color: #888; border-bottom: 1px solid #f0f0ee; }
+  .ksrow { display: grid; grid-template-columns: 160px 1fr 66px; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #f6f6f4; }
+  .ksrow:last-child { border-bottom: none; }
+  .ksrow .kn { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #111; display: flex; gap: 5px; align-items: center; overflow: hidden; white-space: nowrap; }
+  .ksrow .kvv { border: 1px solid #e5e5e3; border-radius: 7px; padding: 6px 9px; font-size: 10px; color: #111; letter-spacing: 0.18em; min-height: 14px; background: #fff; transition: border-color .25s ease, background .25s ease; }
+  .ksrow.filled .kvv { border-color: var(--green-line); background: var(--green-soft); }
+  .ksrow .kact { display: flex; gap: 5px; justify-content: flex-end; font-size: 10.5px; color: #999; }
+  @media (max-width: 560px) { .ksecpage { grid-template-columns: 1fr; } .krail { display: none; } }
+
+  /* ============ URL preview windows ============ */
+  .ghwin.wide { width: min(680px, 100%); }
+  .pvbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #111; color: #fff; font-size: 11px; font-weight: 700; padding: 7px 12px; letter-spacing: 0.02em; }
+  .pvbar.live { background: var(--green); }
+  .pvbar .pvclose { cursor: pointer; opacity: 0.85; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; padding: 2px 8px; font-weight: 600; white-space: nowrap; }
+  .pvbar .pvclose:hover { opacity: 1; }
+  .site { background: #fff; font-family: 'Inter', sans-serif; letter-spacing: -0.011em; }
+  .site .snav { display: flex; align-items: center; gap: 14px; padding: 10px 18px; border-bottom: 1px solid #eee; font-size: 12px; color: #555; }
+  .site .snav .logo { font-weight: 800; color: #111; display: flex; gap: 6px; align-items: center; }
+  .site .snav .logo i { color: var(--kite); font-style: normal; }
+  .site .snav .scta { margin-left: auto; background: var(--kite); color: #fff; border-radius: 6px; padding: 4px 10px; font-weight: 700; font-size: 11px; }
+  .site .hero { padding: 32px 24px 28px; text-align: center; }
+  .site .hero h2 { font-family: 'Fraunces', serif; font-size: 26px; margin: 0 0 8px; color: #111; letter-spacing: -0.02em; line-height: 1.15; }
+  .site .hero p { margin: 0 auto 14px; font-size: 12.5px; color: #666; max-width: 400px; line-height: 1.6; }
+  .site .hero .bigcta { display: inline-block; background: var(--kite); color: #fff; font-weight: 700; font-size: 12.5px; border-radius: 8px; padding: 8px 18px; }
+  .site .blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 20px 22px; }
+  .site .blk { border: 1px solid #eee; border-radius: 8px; padding: 12px; font-size: 11px; color: #555; line-height: 1.5; }
+  .site .blk b { display: block; color: #111; margin-bottom: 3px; font-size: 12px; }
+  .site .pcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 20px 24px; }
+  .site .pcard { border: 1px solid #e8e8e6; border-radius: 10px; padding: 16px 12px 14px; text-align: center; font-size: 11px; color: #555; position: relative; line-height: 1.7; }
+  .site .pcard.hot { border-color: var(--kite); box-shadow: 0 6px 18px rgba(232,80,31,0.12); }
+  .site .pcard .pp { font-size: 22px; font-weight: 600; color: #111; font-family: 'Fraunces', serif; }
+  .site .pcard .tag { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: var(--kite); color: #fff; font-size: 9px; font-weight: 800; border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+  .site .frm { max-width: 300px; margin: 0 auto 28px; display: flex; flex-direction: column; gap: 8px; }
+  .site .fin { border: 1px solid #ddd; border-radius: 8px; padding: 9px 11px; font-size: 12px; color: #999; text-align: left; }
+  .site .rowlist { padding: 0 22px 22px; }
+  .site .rowitem { border-bottom: 1px solid #f0f0ee; padding: 10px 2px; font-size: 12.5px; color: #333; }
+  .site .rowitem b { color: #111; }
+  .site .rowitem .old { display: block; font-size: 10.5px; color: #aaa; text-decoration: line-through; margin-top: 2px; }
+  .site .cmp { width: calc(100% - 44px); margin: 0 22px 24px; border-collapse: collapse; font-size: 11.5px; color: #333; }
+  .site .cmp td, .site .cmp th { border: 1px solid #eee; padding: 7px 9px; text-align: center; }
+  .site .cmp th { background: #fafaf8; }
+  .site .cmp td.y { color: var(--green); font-weight: 700; }
+  .site .cmp td.n { color: #c33; }
+  .site .speed { display: inline-flex; gap: 6px; align-items: center; margin: 14px 20px 0; background: var(--green-soft); border: 1px solid var(--green-line); color: var(--green); font-size: 11px; font-weight: 700; border-radius: 99px; padding: 4px 11px; }
+  .site .docwrap { display: grid; grid-template-columns: 130px 1fr; }
+  .site .docside { border-right: 1px solid #eee; padding: 14px; font-size: 11px; color: #666; line-height: 2.1; }
+  .site .doc { padding: 16px 20px 22px; }
+  .site .skl { height: 9px; border-radius: 5px; background: #f0f0ee; margin-bottom: 9px; }
+  .site .mailcard { max-width: 340px; margin: 20px auto 26px; border: 1px solid #e8e8e6; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,0.06); font-size: 12px; color: #444; }
+  .site .mailhead { background: linear-gradient(150deg, #ff7a47, var(--kite)); color: #fff; padding: 14px 16px; font-weight: 800; }
+  .site .mailbody { padding: 14px 16px; }
+  .site .mrow { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #eee; }
+  .site .salehero { background: #111; color: #fff; text-align: center; padding: 32px 20px 28px; }
+  .site .salehero h2 { font-family: 'Fraunces', serif; font-size: 28px; margin: 0 0 6px; color: #fff; letter-spacing: -0.02em; }
+  .site .salehero p { color: rgba(255,255,255,0.7); font-size: 12px; margin: 0; }
+  .site .cdown { display: flex; gap: 8px; justify-content: center; margin: 16px 0 10px; }
+  .site .cd { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 8px 10px 6px; font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; min-width: 44px; }
+  .site .cd small { display: block; font-size: 8px; opacity: 0.6; letter-spacing: 0.12em; margin-top: 2px; }
+  .site .code { display: inline-block; border: 1.5px dashed rgba(255,255,255,0.5); border-radius: 8px; padding: 5px 14px; font-family: 'JetBrains Mono', monospace; font-weight: 700; margin-top: 6px; }
+  .site .hnbar { background: #f60; color: #fff; padding: 7px 12px; font-weight: 800; font-size: 12px; }
+  .site .hnitem { padding: 14px 16px 18px; color: #333; }
+  .site .hnitem .t { font-size: 13.5px; font-weight: 600; }
+  .site .hnitem .m { color: #828282; font-size: 11px; margin-top: 4px; }
+  .site .tline { padding: 4px 22px 22px; }
+  .site .tl2 { display: flex; gap: 10px; padding: 7px 0; font-size: 12px; color: #444; border-bottom: 1px dashed #f0f0ee; }
+  .site .tl2 b { color: #111; white-space: nowrap; }
+  .site .statuschip { display: inline-block; margin: 14px 22px 0; background: var(--green-soft); border: 1px solid var(--green-line); color: var(--green); font-size: 10px; font-weight: 800; border-radius: 99px; padding: 3px 10px; letter-spacing: 0.08em; }
+  @media (max-width: 560px) { .site .blocks, .site .pcards { grid-template-columns: 1fr; } }
+
+  /* ============ Slide controls ============ */
+  .deckbar { position: sticky; bottom: 18px; z-index: 40; margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .deckbar .inner { display: flex; align-items: center; gap: 14px; background: rgba(20,20,20,0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; padding: 8px 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
+  .navbtn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #fff; font-size: 19px; font-weight: 600; cursor: pointer; display: grid; place-items: center; transition: background .18s ease, transform .12s ease, opacity .18s ease; font-family: 'Inter', sans-serif; line-height: 1; padding-bottom: 2px; }
+  .navbtn:hover:not(:disabled) { background: var(--kite); border-color: var(--kite); transform: scale(1.06); }
+  .navbtn:active:not(:disabled) { transform: scale(0.96); }
+  .navbtn:disabled { opacity: 0.3; cursor: default; }
+  .deckbar .prog { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 150px; }
+  .deckbar .steplabel { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.85); white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+  .deckbar .ticks { display: flex; gap: 5px; }
+  .deckbar .tick { width: 14px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.18); transition: background .25s ease, width .25s ease; }
+  .deckbar .tick.on { background: var(--kite); }
+  .deckbar .tick.cur { background: #fff; width: 22px; }
+  .deckbar .replay { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: rgba(255,255,255,0.7); background: transparent; border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 7px 13px; cursor: pointer; transition: color .18s ease, border-color .18s ease; }
+  .deckbar .replay:hover { color: #fff; border-color: rgba(255,255,255,0.5); }
+
+  .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+  .footer a { color: var(--text-2); text-decoration: none; border-bottom: 1px dashed var(--border-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    .blob { animation: none; }
+  }
+  @media (max-width: 720px) { .wrap { padding: 16px 14px 60px; } .scanstats { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="meshbg" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+</div>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="brand" href="index.html">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 L19 9 L12 22 L5 9 Z"/>
+          <line x1="12" y1="2" x2="12" y2="22"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="t">Kite AI</div>
+        <div class="s">Slack demo · the guided conversation</div>
+      </div>
+    </a>
+    <nav class="nav">
+      <a href="index.html">Architecture</a>
+      <a href="flow.html">The product flow</a>
+      <a href="slack.html" class="active">Slack demo</a>
+    </nav>
+  </div>
+
+  <div class="hero">
+    <div class="eyebrow">An interactive walkthrough · you choose the path at every fork</div>
+    <h1>The whole onboarding, <span class="purple">as Slack threads.</span><br><span class="light">Your choices, </span><span class="kite">option A or B.</span></h1>
+    <p class="dek">The Kite story for a <strong>non-technical website owner</strong>, told across <strong>five Slack threads</strong>: <em>Getting started</em> (no GitHub? Kite kindly creates one with you), <em>What powers your websites</em> (crawl, discover <strong>Vercel + AWS + Resend</strong>, real approval screens, the <strong>secret manager</strong>), <em>My honest review</em> (<strong>AWS → Vercel</strong>, optional <strong>Cloudflare</strong>), <em>Marketing &amp; performance</em> (drop a URL → get scores, a <strong>live dashboard URL</strong>, and idea previews built in parallel), and <em>A week with Kite</em> (30-second edits, a 2 AM incident fixed while you slept, a traffic spike explained, a Friday sale launched). At every fork you pick <strong>Option A or Option B</strong> in the chat — replay with <kbd>↺</kbd> to explore the other paths. Advance with <kbd>‹</kbd> <kbd>›</kbd> or <kbd>←</kbd> <kbd>→</kbd>.</p>
+  </div>
+
+  <!-- ============ SLACK WINDOW ============ -->
+  <div class="slackframe">
+    <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">app.slack.com/client/appsmith · #website-with-kite</div></div>
+    <div class="slacktop" aria-hidden="true">
+      <span class="hnav"><span class="dim">←</span><span>→</span><span>🕘</span></span>
+      <div class="search"><span class="mag">🔍</span> Search Appsmith</div>
+      <span class="qm">?</span>
+    </div>
+    <div class="slackbody">
+
+      <aside class="sidebar" aria-hidden="true">
+        <div class="ws"><span class="wname">Appsmith <span style="font-size:10px;opacity:.7;">▾</span></span><span>✎</span></div>
+        <div class="ch"><span class="h">🧵</span> Threads</div>
+        <div class="ch"><span class="h">🎧</span> Huddles</div>
+        <div class="ch"><span class="h">📤</span> Drafts &amp; sent</div>
+        <div class="sect"><span class="car">▾</span> Channels</div>
+        <div class="ch"><span class="h">#</span> general</div>
+        <div class="ch"><span class="h">#</span> engineering</div>
+        <div class="ch"><span class="h">#</span> deploys</div>
+        <div class="ch active"><span class="h">#</span> website-with-kite <span class="badge">1</span></div>
+        <div class="ch"><span class="h">#</span> random</div>
+        <div class="ch" style="opacity:.6;"><span class="h">＋</span> Add channels</div>
+        <div class="sect" style="margin-top:8px;"><span class="car">▾</span> Direct messages</div>
+        <div class="dm"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2 L19 9 L12 22 L5 9 Z"/></svg></span> Kite AI</div>
+        <div class="dm"><span class="pres"></span> Subhrashis <span style="opacity:.5;font-size:11.5px;">you</span></div>
+        <div class="dm"><span class="pres away"></span> Priya</div>
+        <div class="dm"><span class="pres away"></span> Marco</div>
+        <div class="dm" style="opacity:.6;"><span class="h" style="opacity:.65;">＋</span> Invite people</div>
+      </aside>
+
+      <section class="chatpane">
+        <div class="chathead">
+          <div>
+            <div class="cname"><span class="h">#</span>website-with-kite <span style="font-size:11px;color:var(--muted);font-weight:400;">☆</span></div>
+            <div class="ctopic">Kite AI is helping us bring the marketing site under AI management</div>
+          </div>
+          <div class="cright">
+            <span class="mempile"><span class="pa"><i class="k">K</i><i class="s">S</i><i class="p">P</i></span><b>14</b></span>
+            <span class="hico">🎧</span>
+            <span class="hico">ⓘ</span>
+          </div>
+        </div>
+        <div class="bookbar"><span>📌 2 Pinned</span><span class="dv"></span><span>🪁 kite.ai/appsmith</span><span class="dv"></span><span style="opacity:.6;">＋ Add a bookmark</span></div>
+
+        <div class="msgs" id="chanmsgs">
+          <div class="daybreak"><span>Today</span></div>
+        </div>
+
+        <div class="composer">
+          <div class="cbox">
+            <div class="fmtrow"><span><b>B</b></span><span><i>I</i></span><span style="text-decoration:line-through;">S</span><span class="dv"></span><span>🔗</span><span>≡</span><span>⋮≡</span><span class="dv"></span><span>&lt;/&gt;</span></div>
+            <div class="ctext">Message #website-with-kite</div>
+            <div class="actrow"><span class="plus">＋</span><span>Aa</span><span>😊</span><span>@</span><span>🎥</span><span>🎤</span><span class="sendbtn">➤</span></div>
+          </div>
+          <div class="hint">the action is in the thread →</div>
+        </div>
+      </section>
+
+      <aside class="threadpane">
+        <div class="threadhead">
+          <span class="tt">Thread</span>
+          <span class="tc"><span class="h">#</span> website-with-kite <span class="ttl" id="threadtitle"></span></span>
+          <span class="tx">✕</span>
+        </div>
+
+        <div class="msgs" id="msgs"></div>
+
+        <div class="composer">
+          <div class="cbox">
+            <div class="ctext">Reply…</div>
+            <div class="actrow"><span class="plus">＋</span><span>Aa</span><span>😊</span><span>@</span><span>🎤</span><span class="sendbtn">➤</span></div>
+          </div>
+          <div class="also"><span class="cb"></span> Also send to #website-with-kite</div>
+          <div class="hint">demo playback — use the ‹ › controls to advance</div>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- GitHub redirect popup (plays during the connect step) -->
+    <div class="ghover" id="ghover" aria-hidden="true">
+      <div class="ghwin">
+        <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url"><span class="padlock">🔒</span>github.com/apps/kite-github-app/installations/new</div></div>
+        <div class="ghtop">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          Install Kite GitHub App
+        </div>
+        <div class="ghbody">
+          <div class="appline">
+            <div class="appav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L19 9 L12 22 L5 9 Z"/><line x1="12" y1="2" x2="12" y2="22"/></svg></div>
+            <div>
+              <h5>Kite GitHub App</h5>
+              <div class="by">by kite-ai · used by 12k+ organisations</div>
+            </div>
+          </div>
+          <p class="ghq">Where do you want to install Kite GitHub App?</p>
+          <div class="orgrows">
+            <div class="orgrow" id="gh-me"><span class="oav me">S</span><span class="on">subhrashisdas</span><span class="ot">personal account</span><span class="radio"></span></div>
+            <div class="orgrow" id="gh-org"><span class="oav org">A</span><span class="on">appsmithorg</span><span class="ot">organisation</span><span class="radio"></span></div>
+          </div>
+          <p class="ghq">Only select repositories</p>
+          <div class="reporows">
+            <div class="reporow" id="gh-r0"><span class="cbx"></span>appsmithorg/marketing-site<span class="lang"><i></i>TypeScript</span></div>
+            <div class="reporow" id="gh-r1"><span class="cbx"></span>appsmithorg/docs<span class="lang"><i></i>TypeScript</span></div>
+            <div class="reporow" id="gh-r2"><span class="cbx"></span>appsmithorg/blog<span class="lang"><i style="background:#f1e05a;"></i>JavaScript</span></div>
+          </div>
+          <div class="ghperm">This app will be able to <b>read metadata</b> and <b>read &amp; write code, workflows and administration</b> on the selected repositories. You can change this any time in the organisation's settings.</div>
+          <button class="ghinstall" id="gh-install" type="button">Install &amp; Authorize</button>
+          <div class="ghfoot">Next: you'll be redirected back to Kite in Slack</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- generic redirect popup (OAuth consents, secret manager) — content injected by JS -->
+    <div class="ghover" id="dynover" aria-hidden="true">
+      <div class="ghwin" id="dynwin"></div>
+    </div>
+  </div>
+
+  <!-- ============ SLIDE CONTROLS ============ -->
+  <div class="deckbar">
+    <div class="inner">
+      <button class="navbtn" id="prev" aria-label="Previous step" title="Previous (←)">‹</button>
+      <div class="prog">
+        <div class="steplabel" id="steplabel">Start the demo</div>
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <button class="navbtn" id="next" aria-label="Next step" title="Next (→)">›</button>
+      <button class="replay" id="replay" title="Restart the demo">↺ replay</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Kite AI · Slack demo · the guided conversation · 05 Jul 2026</span>
+    <span><a href="flow.html">← Back to the product flow</a></span>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var GH_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
+  var KITE_AV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 L19 9 L12 22 L5 9 Z"/><line x1="12" y1="2" x2="12" y2="22"/></svg>';
+  var HOVER_ACTS = '<div class="hoveracts"><span>✅</span><span>👀</span><span>🙌</span><span>💬</span><span>↗</span><span>🔖</span><span>⋮</span></div>';
+
+  function byId(id) { return document.getElementById(id); }
+
+  /* ---- message factory ---- */
+  function msgEl(m) {
+    var el = document.createElement('div');
+    el.className = 'msg';
+    var av = m.from === 'kite'
+      ? '<div class="av kite">' + KITE_AV + '</div>'
+      : '<div class="av you">S</div>';
+    var who = m.from === 'kite'
+      ? '<span class="n">Kite AI</span><span class="app">App</span>'
+      : '<span class="n">Subhrashis</span>';
+    el.innerHTML = HOVER_ACTS + av +
+      '<div class="body">' +
+        '<div class="who">' + who + '<span class="ts">' + m.ts + '</span></div>' +
+        '<div class="txt">' + m.html + '</div>' +
+        (m.card || '') +
+        (m.reacts ? '<div class="reacts">' + m.reacts.map(function (r) { return '<span class="react">' + r + '</span>'; }).join('') + '</div>' : '') +
+      '</div>';
+    return el;
+  }
+
+  /* ================= cards ================= */
+
+  var CARD_GHSETUP =
+    '<div class="card" data-anim="ghsetup">' +
+      '<div class="chead"><span class="cico gh">' + GH_ICON + '</span><span class="ct">Creating your GitHub account — together</span><span class="cs">github.com/signup</span></div>' +
+      '<p class="cd">Four little steps. I do the hard parts; you just click where I point.</p>' +
+      '<div class="chkrow"><span class="cbx2"></span>Pick your name — <b>appsmithorg</b> is free 🎉</div>' +
+      '<div class="chkrow"><span class="cbx2"></span>Create the account — I pre-filled everything</div>' +
+      '<div class="chkrow"><span class="cbx2"></span>Click the link in your email to verify</div>' +
+      '<div class="chkrow"><span class="cbx2"></span>I move your 3 websites in, safe and sound</div>' +
+    '</div>';
+
+  var CARD_CONNECT =
+    '<div class="card conn" data-state="idle" data-anim="connect">' +
+      '<div class="chead"><span class="cico gh">' + GH_ICON + '</span><span class="ct">Approve Kite’s access</span><span class="cs">kite-github-app</span></div>' +
+      '<div class="state idle">' +
+        '<p class="cd">You approve <strong>exactly which websites</strong> I may look after — nothing more. You can change or remove this any time.</p>' +
+        '<div class="cbtnrow"><span class="cbtn dark">' + GH_ICON + ' Open GitHub &amp; approve</span><span class="cbtn ghost">Not now</span></div>' +
+      '</div>' +
+      '<div class="state busy"><p class="cd"><span class="spinner"></span>Opening your Kite <strong>Integrations</strong> page → <strong>github.com</strong> — tick the three websites, press the green button …</p></div>' +
+      '<div class="state done"><div class="okline"><span class="tick">✓</span> Connected as appsmithorg · 3 repositories selected: <span style="font-family:\'JetBrains Mono\',monospace;">marketing-site, docs, blog</span></div></div>' +
+    '</div>';
+
+  var CARD_SCAN =
+    '<div class="card" data-anim="scan">' +
+      '<div class="chead"><span class="cico scan">🔍</span><span class="ct">Reading all three websites</span><span class="cs">every single page</span></div>' +
+      '<div class="siterow"><span class="sn">marketing-site</span><div class="scanbar"><i class="fill"></i></div><span class="sst" data-final="42 pages · 6 forms">queued</span></div>' +
+      '<div class="siterow"><span class="sn">docs</span><div class="scanbar"><i class="fill"></i></div><span class="sst" data-final="29 pages · search">queued</span></div>' +
+      '<div class="siterow"><span class="sn">blog</span><div class="scanbar"><i class="fill"></i></div><span class="sst" data-final="16 pages · RSS feed">queued</span></div>' +
+      '<div class="scanstats">' +
+        '<div class="scanstat"><div class="n" data-count="87">0</div><div class="l">pages read</div></div>' +
+        '<div class="scanstat"><div class="n" data-count="31">0</div><div class="l">building blocks</div></div>' +
+        '<div class="scanstat"><div class="n" data-count="11">0</div><div class="l">things that “do” stuff</div></div>' +
+      '</div>' +
+    '</div>';
+
+  var CARD_GRIND =
+    '<div class="card" data-anim="grind" style="border-left-color:#30363d;">' +
+      '<div class="chead"><span class="cico scan">🧠</span><span class="ct">Me, working — the deep read</span><span class="cs">3 repos · services + secrets</span></div>' +
+      '<div class="term">' +
+        '<div class="tl"><span class="cmd">$ kite analyse --org appsmithorg --deep</span></div>' +
+        '<div class="tl"><span class="dim">» reading every file in 3 repositories …</span></div>' +
+        '<div class="tl">marketing-site → live via <span class="ok">▲ Vercel</span></div>' +
+        '<div class="tl">blog → live via <span class="ok">▲ Vercel</span></div>' +
+        '<div class="tl">docs → live via <span class="hit">AWS</span> <span class="dim">· S3 + CloudFront + Lambda + Route53 + IAM + ACM</span></div>' +
+        '<div class="tl">emails → <span class="hit">Resend</span> <span class="dim">· RESEND_API_KEY · emails/send.ts:4</span></div>' +
+        '<div class="tl">payments → <span class="hit">Stripe</span> <span class="dim">· STRIPE_SECRET_KEY · api/checkout/route.ts:7</span></div>' +
+        '<div class="tl">database → <span class="hit">Postgres</span> <span class="dim">· DATABASE_URL · lib/db.ts:12</span></div>' +
+        '<div class="tl"><span class="ok">✓ done — service map complete · 3 secret keys referenced</span></div>' +
+      '</div>' +
+    '</div>';
+
+  var CARD_SERVICES =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico scan">🧩</span><span class="ct">The services that power your websites</span><span class="cs">found automatically</span></div>' +
+      '<div class="svcrow"><span class="si vc">▲</span><span><b>Vercel</b> — puts <b>marketing-site</b> &amp; <b>blog</b> live on the internet</span></div>' +
+      '<div class="svcrow"><span class="si aws">AWS</span><span><b>AWS</b> — puts <b>docs</b> live · the complicated one: six moving parts 😅</span></div>' +
+      '<div class="svcrow"><span class="si rs">✉</span><span><b>Resend</b> — sends your emails: receipts &amp; the contact form</span></div>' +
+      '<div class="svcrow"><span class="si st2">S</span><span><b>Stripe</b> — takes payments on your store page <span style="color:var(--muted);">(stays exactly as is)</span></span></div>' +
+    '</div>';
+
+  var CARD_SAFE =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico lock">🛟</span><span class="ct">What admin access actually means</span><span class="cs">the plain answer</span></div>' +
+      '<div class="patts">' +
+        '<div class="patt"><span class="pn" style="color:var(--green);">CAN</span><span>Publish updates, <b>undo a bad release in seconds</b>, manage the emails your site sends, watch everything 24/7.</span></div>' +
+        '<div class="patt"><span class="pn" style="color:var(--red);">CAN’T</span><span>Delete your accounts, <b>spend money without asking you first</b>, or lock you out. Ever.</span></div>' +
+      '</div>' +
+      '<p class="cd" style="margin:0;">Every access is <strong>revocable with one click</strong>. You’re always the owner — I’m the caretaker. 🤝</p>' +
+    '</div>';
+
+  var CARD_ACCESS =
+    '<div class="card" data-anim="access">' +
+      '<div class="chead"><span class="cico lock">🔐</span><span class="ct">Connecting to your services</span><span class="cs">3 approvals · watch the screens</span></div>' +
+      '<div class="accrow"><span class="si vc">▲</span><span><b>Vercel</b> — hosting &amp; deploys</span><span class="ast">WAITING</span></div>' +
+      '<div class="accrow"><span class="si aws">AWS</span><span><b>AWS</b> — where docs lives today</span><span class="ast">WAITING</span></div>' +
+      '<div class="accrow"><span class="si rs">✉</span><span><b>Resend</b> — your email sender</span><span class="ast">WAITING</span></div>' +
+    '</div>';
+
+  var CARD_VAULT =
+    '<div class="card vault" data-anim="vault">' +
+      '<div class="chead"><span class="cico lock">🔑</span><span class="ct">Three secret keys → the secret manager</span><span class="cs">kite.ai · app-details/…/secrets</span></div>' +
+      '<p class="cd">I found <strong>exactly where each one is used</strong>. I’ll open the secret manager for you — paste the values there, never in chat.</p>' +
+      '<div class="vrow"><span class="key">DATABASE_URL</span><span class="use">lib/db.ts:12</span><span class="vst need">MISSING</span><span class="vst ok">IN VAULT</span><span class="val">••••••••••</span></div>' +
+      '<div class="vrow"><span class="key">STRIPE_SECRET_KEY</span><span class="use">api/checkout/route.ts:7</span><span class="vst need">MISSING</span><span class="vst ok">IN VAULT</span><span class="val">••••••••••</span></div>' +
+      '<div class="vrow"><span class="key">RESEND_API_KEY</span><span class="use">emails/send.ts:4</span><span class="vst need">MISSING</span><span class="vst ok">IN VAULT</span><span class="val">••••••••••</span></div>' +
+    '</div>';
+
+  var CARD_MOVE =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico rocket">📦</span><span class="ct">Move docs: AWS → Vercel</span><span class="cs">my strongest recommendation</span></div>' +
+      '<div class="movegrid">' +
+        '<div class="movecol bad"><h6>Today · docs on AWS</h6><ul>' +
+          '<li><b>6 services</b> to babysit</li>' +
+          '<li>updates take <b>~14 minutes</b></li>' +
+          '<li>needs an engineer on hand</li>' +
+          '<li>you pay even when idle</li>' +
+        '</ul></div>' +
+        '<div class="movecol good"><h6>After · docs on Vercel</h6><ul>' +
+          '<li><b>1 platform</b> — same as your other sites</li>' +
+          '<li>updates in <b>~90 seconds</b></li>' +
+          '<li>a preview before every change</li>' +
+          '<li><b>I run all of it</b></li>' +
+        '</ul></div>' +
+      '</div>' +
+      '<p class="cd" style="margin:0;">Same website, same address — your visitors notice nothing, except it getting faster. 🚀</p>' +
+    '</div>';
+
+  var CARD_CF =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico" style="background:#fff3e6;border:1px solid #f3c091;">🛡</span><span class="ct">Cloudflare — the optional shield</span><span class="cs">in front of all 3 sites</span></div>' +
+      '<div class="svcrow"><span class="si cf">⚡</span><span><b>Faster everywhere</b> — pages load quicker on every continent</span></div>' +
+      '<div class="svcrow"><span class="si cf">🛡</span><span><b>Safer</b> — blocks attacks and bad bots before they reach you</span></div>' +
+      '<div class="svcrow"><span class="si cf">💸</span><span><b>Free to try</b> — the free tier covers everything we need</span></div>' +
+    '</div>';
+
+  var CARD_PATTERNS =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico scan">✨</span><span class="ct">Three little things I’ll quietly fix</span><span class="cs">no action needed from you</span></div>' +
+      '<div class="patts" style="margin-bottom:0;">' +
+        '<div class="patt"><span class="pn">01</span><span><b>Slow pictures</b> — your homepage photos are huge, so it feels sluggish. I’ll shrink them (≈1.2 s faster).</span></div>' +
+        '<div class="patt"><span class="pn">02</span><span><b>Blog works too hard</b> — it rebuilds the page for every visitor. A little caching makes it instant.</span></div>' +
+        '<div class="patt"><span class="pn">03</span><span><b>Risky publish moment</b> — during updates there’s a blink where things can look broken. I’ll make updates seamless.</span></div>' +
+      '</div>' +
+    '</div>';
+
+  var CARD_PERF =
+    '<div class="card" data-anim="perf">' +
+      '<div class="chead"><span class="cico scan">📈</span><span class="ct">How appsmith.com performs today</span><span class="cs">checked just now</span></div>' +
+      '<div class="meterrow"><span class="ml">Speed</span><span class="mbar"><i class="mfill" data-w="62" style="background:linear-gradient(90deg,#d97706,#fcd34d);"></i></span><span class="msc" data-count="62">0</span></div>' +
+      '<div class="meterrow"><span class="ml">Google visibility</span><span class="mbar"><i class="mfill" data-w="71" style="background:linear-gradient(90deg,#1d4ed8,#93c5fd);"></i></span><span class="msc" data-count="71">0</span></div>' +
+      '<div class="meterrow"><span class="ml">Mobile experience</span><span class="mbar"><i class="mfill" data-w="88" style="background:linear-gradient(90deg,#047857,#6ee7b7);"></i></span><span class="msc" data-count="88">0</span></div>' +
+      '<div class="meterrow"><span class="ml">Persuasion power</span><span class="mbar"><i class="mfill" data-w="54" style="background:linear-gradient(90deg,#b91c1c,#fca5a5);"></i></span><span class="msc" data-count="54">0</span></div>' +
+      '<p class="cd" style="margin:8px 0 0;">Scores out of 100. Green means “great”; orange and red mean “I have ideas” 😄</p>' +
+    '</div>';
+
+  var CARD_URL =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico scan">📊</span><span class="ct">Your live dashboard — bookmark this URL</span><span class="cs">re-checked every morning</span></div>' +
+      '<span class="unfurl">' +
+        '<span class="uf"><span class="fav">🪁</span>kite.ai</span>' +
+        '<div class="ut">Appsmith — Website performance</div>' +
+        '<div class="ud">Visitors, speed, Google ranking and fresh ideas — one page, refreshed daily. The exact numbers I use.</div>' +
+        '<div class="uu">https://kite.ai/appsmith/insights</div>' +
+      '</span>' +
+    '</div>';
+
+  var CARD_IDEAS_SEO =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico scan">🔎</span><span class="ct">Get found — 3 ideas, each with a preview URL</span><span class="cs">click any of them</span></div>' +
+      '<div class="patts" style="margin-bottom:0;">' +
+        '<div class="patt"><span class="pn">01</span><span><b>Blog titles that match real searches</b> — people search “how to build a website without code”; your post is called “Musings, vol. 3” 😅 <span class="urlchip"><span class="ld"></span>blog-seo.preview.kite.app</span></span></div>' +
+        '<div class="patt"><span class="pn">02</span><span><b>A “compare us” page</b> — thousands search comparisons every month; you’re invisible there. <span class="urlchip"><span class="ld"></span>compare.preview.kite.app</span></span></div>' +
+        '<div class="patt"><span class="pn">03</span><span><b>Fix the 9 broken links</b> Google keeps tripping on — full list: <span class="urlchip"><span class="ld"></span>kite.ai/appsmith/links</span></span></div>' +
+      '</div>' +
+    '</div>';
+
+  var CARD_IDEAS_CONV =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico scan">🧲</span><span class="ct">Convince visitors — 3 ideas, each with a preview URL</span><span class="cs">click any of them</span></div>' +
+      '<div class="patts" style="margin-bottom:0;">' +
+        '<div class="patt"><span class="pn">01</span><span><b>A homepage headline that says what you do</b> in five words — right now it takes three paragraphs. <span class="urlchip"><span class="ld"></span>home-v2.preview.kite.app</span></span></div>' +
+        '<div class="patt"><span class="pn">02</span><span><b>Pricing with 3 plans, not 6</b> — fewer choices, more decisions. <span class="urlchip"><span class="ld"></span>pricing-v2.preview.kite.app</span></span></div>' +
+        '<div class="patt"><span class="pn">03</span><span><b>A two-field contact form</b> — your current one asks 11 questions. <span class="urlchip"><span class="ld"></span>contact-lite.preview.kite.app</span></span></div>' +
+      '</div>' +
+    '</div>';
+
+  var CARD_PREVIEWS =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico rocket">⚡</span><span class="ct">Built in parallel — already live to preview</span><span class="cs">try them on your phone</span></div>' +
+      '<div class="svcrow"><span class="si vc">▲</span><span><b>Faster docs</b> — the AWS→Vercel move, running as a preview</span><span class="urlchip"><span class="ld"></span>docs-fast.preview.kite.app</span></div>' +
+      '<div class="svcrow"><span class="si cf">⚡</span><span><b>Homepage v2</b> — new headline + lighter images</span><span class="urlchip"><span class="ld"></span>home-v2.preview.kite.app</span></div>' +
+      '<div class="svcrow"><span class="si rs">✉</span><span><b>Nicer emails</b> — receipts that look like your brand</span><span class="urlchip"><span class="ld"></span>emails-v2.preview.kite.app</span></div>' +
+      '<p class="cd" style="margin:8px 0 0;">Click one, tell me what you love — I ship it the same day.</p>' +
+    '</div>';
+
+  var CARD_EDIT =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico scan">✏️</span><span class="ct">Headline changed — preview first</span><span class="cs">done in 28 seconds</span></div>' +
+      '<p class="cd" style="margin-bottom:8px;">“Build websites by chatting” — live on a private preview. Reply <b>ship it</b> and it goes public.</p>' +
+      '<span class="urlchip"><span class="ld"></span>home-headline.preview.kite.app</span>' +
+    '</div>';
+
+  var CARD_INCIDENT =
+    '<div class="card" style="border-left-color:var(--green);">' +
+      '<div class="chead"><span class="cico" style="background:var(--green-soft);border:1px solid var(--green-line);">🛠</span><span class="ct">Incident #142 — fixed automatically</span><span class="cs">Tue 2:11–2:14 AM</span></div>' +
+      '<div class="kv">' +
+        '<span class="k">What broke</span><span class="v">docs — a security certificate expired</span>' +
+        '<span class="k">What I did</span><span class="v">renewed it, restarted, verified every page</span>' +
+        '<span class="k">Downtime</span><span class="v">3 minutes, at 2 AM · ~4 visitors affected</span>' +
+        '<span class="k">Full report</span><span class="v"><span class="urlchip"><span class="ld"></span>kite.ai/appsmith/incidents/142</span></span>' +
+      '</div>' +
+    '</div>';
+
+  var CARD_LAUNCH =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico rocket">🎉</span><span class="ct">Friday summer-sale kit — ready to go</span><span class="cs">say the word</span></div>' +
+      '<div class="chkrow done"><span class="cbx2"></span>Sale landing page <span class="urlchip" style="margin-left:auto;"><span class="ld"></span>sale.preview.kite.app</span></div>' +
+      '<div class="chkrow done"><span class="cbx2"></span>Homepage banner + countdown</div>' +
+      '<div class="chkrow done"><span class="cbx2"></span>Email to 3,400 subscribers <span class="urlchip" style="margin-left:auto;"><span class="ld"></span>email.preview.kite.app</span></div>' +
+      '<div class="chkrow done"><span class="cbx2"></span>Coupon <b>SUMMER20</b> created in Stripe</div>' +
+      '<p class="cd" style="margin:8px 0 0;">All staged — nothing is public yet. Reply <b>go</b> and it launches Friday 8 AM sharp.</p>' +
+    '</div>';
+
+  var CARD_WEEK =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico scan">📬</span><span class="ct">Your week, one card</span><span class="cs">arrives every Friday</span></div>' +
+      '<div class="scanstats" style="margin-top:0;">' +
+        '<div class="scanstat"><div class="n">99.99%</div><div class="l">uptime</div></div>' +
+        '<div class="scanstat"><div class="n">18,204</div><div class="l">visitors · ↑212%</div></div>' +
+        '<div class="scanstat"><div class="n">91<span style="font-size:12px;color:var(--muted);">/100</span></div><div class="l">speed · was 62</div></div>' +
+      '</div>' +
+      '<div class="scanstats" style="margin-top:8px;">' +
+        '<div class="scanstat"><div class="n">$118</div><div class="l">saved · AWS → Vercel</div></div>' +
+        '<div class="scanstat"><div class="n">3,391</div><div class="l">emails delivered</div></div>' +
+        '<div class="scanstat"><div class="n">0</div><div class="l">things you had to do</div></div>' +
+      '</div>' +
+      '<p class="cd" style="margin:10px 0 0;">Full numbers, any time: <span class="urlchip"><span class="ld"></span>kite.ai/appsmith/insights</span></p>' +
+    '</div>';
+
+  /* ================= threads ================= */
+
+  var THREADS = {
+    t1: { title: 'Getting started', parent: { from: 'you', ts: '9:40 AM', reacts: ['🪁 4', '🤞 2'],
+      html: 'Hey team 👋 I just added <strong>Kite AI</strong> to look after our websites. None of us are engineers, so… fingers crossed 🤞 Ask it anything in the threads.' } },
+    t2: { title: 'What powers your websites', parent: { from: 'kite', ts: '10:02 AM', reacts: ['🕸️ 2'],
+      html: 'Crawl finished — I read <strong>every page of all three websites</strong>. Opening this thread to show <strong>which services actually power them</strong>, and to collect the access I need to run things for you. 👇' } },
+    t3: { title: 'My honest review', parent: { from: 'kite', ts: '10:20 AM', reacts: ['👀 5'],
+      html: '📋 Deep analysis done. <strong>My honest review is inside</strong> — including one change that will make your life noticeably easier. 👇' } },
+    t4: { title: 'Marketing & performance', parent: { from: 'you', ts: '10:45 AM', reacts: ['💡 3'],
+      html: 'One more thing 💡 Marketing question: <strong>how is our website actually performing out there?</strong> Here’s the link: <span class="lnk">https://appsmith.com</span> — ideas very welcome 🧵' } },
+    t5: { title: 'A week with Kite', parent: { from: 'you', ts: '11:00 AM', reacts: ['📬 2'],
+      html: 'Loving this. Let’s keep one running thread for <strong>day-to-day asks</strong> — I’ll just write here whenever something comes up 🧵' } }
+  };
+
+  /* ================= the branching story ================= */
+
+  var NODES = {
+    hello: { thread: 't1', label: '1 · A friendly hello', next: 'ghq', msgs: [
+      { from: 'kite', ts: '9:41 AM', html: 'Hi Subhrashis! 👋 I’m <strong>Kite</strong>. Think of me as the friend who does the technical side of your websites, so you never have to. You talk to me in plain English — I do the rest.' }
+    ]},
+    ghq: { thread: 't1', label: '2 · The GitHub question', msgs: [
+      { from: 'kite', ts: '9:41 AM', html: 'One small question so I know where we’re starting from: <strong>do you have a GitHub account?</strong> <span style="color:var(--muted);">(GitHub is like a safe-deposit box where a website’s files live. No stress if that means nothing to you 😊)</span>' }
+    ], choice: {
+      a: { label: 'Yes — we already have GitHub', next: 'connect',
+           reply: { from: 'you', ts: '9:42 AM', html: 'Yes! Our team is on GitHub — the org is <code>appsmithorg</code>.' } },
+      b: { label: 'No… none of us are technical 😅', next: 'nogh',
+           reply: { from: 'you', ts: '9:42 AM', html: 'Honestly… no 😅 None of us are technical. Is that a problem?' } }
+    }},
+    nogh: { thread: 't1', label: '3B · Best for you: create one', next: 'ghdone', msgs: [
+      { from: 'kite', ts: '9:43 AM', html: 'Not a problem at all — honestly, my favourite way to start, because we get to set things up right from day one 💪 My advice: <strong>let’s create a GitHub account. It’s genuinely the best thing for you</strong> — it’s free, takes two minutes, every change to your websites is saved forever, and we can always undo anything. I’ll do the heavy lifting; you just click where I point:', card: CARD_GHSETUP }
+    ]},
+    ghdone: { thread: 't1', label: '4B · “That was easy”', next: 'connect', msgs: [
+      { from: 'you', ts: '9:45 AM', html: 'Done!! That was… actually easy 🎉' },
+      { from: 'kite', ts: '9:45 AM', html: 'Told you 😄 And I’ve already tucked your three websites safely inside your new GitHub — say hi to <code>marketing-site</code>, <code>docs</code> and <code>blog</code>.' }
+    ]},
+    connect: { thread: 't1', label: '5 · Approve my access', next: 'explore', msgs: [
+      { from: 'kite', ts: '9:46 AM', html: 'Now the one official bit: <strong>you approve which websites I may look after.</strong> I’ll send you to GitHub — tick all three, press the green button, and you’re back here before your coffee cools:', card: CARD_CONNECT }
+    ]},
+    explore: { thread: 't1', label: '6 · Off to read everything', next: 'crawl', msgs: [
+      { from: 'kite', ts: '9:47 AM', html: 'Connected 🎉 I’ll now read <strong>every single page</strong> of your websites. When I’m done, I’ll open a <strong>new thread</strong> with everything I found — see you there 🧵', reacts: ['🎉 3', '🪁 2'] }
+    ]},
+
+    crawl: { thread: 't2', label: '7 · Every page, read', next: 'grind', msgs: [
+      { from: 'kite', ts: '10:03 AM', html: 'Here’s what your three websites are made of — every page counted and read:', card: CARD_SCAN }
+    ]},
+    grind: { thread: 't2', label: '8 · Which services deploy you', next: 'services', msgs: [
+      { from: 'kite', ts: '10:04 AM', html: 'Then I dug into the code itself, to learn <strong>which services put your websites onto the internet</strong> and keep them running. You never have to read this — but you’re welcome to peek at me working 👇', card: CARD_GRIND }
+    ]},
+    services: { thread: 't2', label: '9 · In plain words', next: 'accessask', msgs: [
+      { from: 'kite', ts: '10:05 AM', html: 'In plain words: <strong>four services power everything</strong> —', card: CARD_SERVICES }
+    ]},
+    accessask: { thread: 't2', label: '10 · The admin-access ask', msgs: [
+      { from: 'kite', ts: '10:06 AM', html: 'To actually run these for you, <strong>I’ll need admin access to each one — Vercel, AWS and Resend.</strong> You approve once; I handle the busywork forever. <em>(Little idea for later: <strong>if you want, we can also use Cloudflare</strong> — it makes sites faster and safer. Totally optional — I’ll bring it up at the right moment.)</em>' }
+    ], choice: {
+      a: { label: 'Grant admin access to all three', next: 'grant',
+           reply: { from: 'you', ts: '10:08 AM', html: 'Okay — <strong>granting admin access</strong> to Vercel, AWS and Resend. ✅' } },
+      b: { label: 'Wait — what can you DO with admin?', next: 'safe',
+           reply: { from: 'you', ts: '10:08 AM', html: 'Hold on — what exactly <em>can</em> you do with admin access? 🤔' } }
+    }},
+    safe: { thread: 't2', label: '11B · A fair question', next: 'grant', msgs: [
+      { from: 'kite', ts: '10:09 AM', html: 'Great question — you should <em>always</em> ask that 👏 Here’s the plain answer:', card: CARD_SAFE },
+      { from: 'you', ts: '10:10 AM', html: 'Okay, that works for me — <strong>go ahead</strong>. ✅' }
+    ]},
+    grant: { thread: 't2', label: '12 · Three approval screens', next: 'vault', msgs: [
+      { from: 'kite', ts: '10:10 AM', html: 'Brilliant. Connecting to each one now — you’ll see three quick approval screens, just like the GitHub one:', card: CARD_ACCESS }
+    ]},
+    vault: { thread: 't2', label: '13 · Secrets → secret manager', next: 'vaultdone', msgs: [
+      { from: 'kite', ts: '10:11 AM', html: 'One last piece of housekeeping. Your sites use <strong>three secret keys</strong> — think of them as passwords for those services. <strong>I’ll take you to the secret manager</strong> to paste them; they’re encrypted there and never shown in this chat:', card: CARD_VAULT }
+    ]},
+    vaultdone: { thread: 't2', label: '14 · All set', next: 'honest', msgs: [
+      { from: 'you', ts: '10:13 AM', html: 'Pasted all three in the secret manager. 🔐' },
+      { from: 'kite', ts: '10:13 AM', html: 'Perfect — that’s everything I need. Give me a little while to think it all over… then I’ll post my <strong>honest review</strong> in a new thread 🧵' }
+    ]},
+
+    honest: { thread: 't3', label: '15 · Honest: I didn’t love it', next: 'move', msgs: [
+      { from: 'kite', ts: '10:21 AM', html: 'Straight talk, because you deserve it: <strong>I’ve analysed your websites and… I didn’t like everything I saw</strong> 😬 Nothing is broken! But the way <code>docs</code> is hosted makes your life harder — and pricier — than it needs to be. <strong>If we place it better, it will be much better.</strong>' }
+    ]},
+    move: { thread: 't3', label: '16 · The big recommendation', msgs: [
+      { from: 'kite', ts: '10:22 AM', html: 'Here’s the one big change I recommend: <strong>move docs from AWS to Vercel</strong> — the same home your other two sites already live in. Way less deployment complexity:', card: CARD_MOVE }
+    ], choice: {
+      a: { label: 'Yes — move docs to Vercel', next: 'cfq',
+           reply: { from: 'you', ts: '10:24 AM', html: 'Love it. <strong>Do it.</strong> 🚀' } },
+      b: { label: 'Keep AWS for now', next: 'keepaws',
+           reply: { from: 'you', ts: '10:24 AM', html: 'Let’s keep AWS for now — maybe later.' } }
+    }},
+    keepaws: { thread: 't3', label: '17B · Your call — AWS stays', next: 'cfq', msgs: [
+      { from: 'kite', ts: '10:25 AM', html: 'Totally your call — and it stays your call 🤝 I’ll automate all six AWS pieces so you never have to touch them. Honest note: the complexity doesn’t go away, I just babysit it. If it ever bites us, I’ll gently show you this thread again 😄' }
+    ]},
+    cfq: { thread: 't3', label: '18 · The Cloudflare option', msgs: [
+      { from: 'kite', ts: '10:26 AM', html: 'And the optional idea I promised: <strong>if you want, we can put Cloudflare in front of your websites.</strong> In plain words:', card: CARD_CF }
+    ], choice: {
+      a: { label: 'Yes — add Cloudflare', next: 'cfyes',
+           reply: { from: 'you', ts: '10:27 AM', html: 'Yes please — <strong>add Cloudflare</strong>. 🛡️' } },
+      b: { label: 'Not right now', next: 'cfno',
+           reply: { from: 'you', ts: '10:27 AM', html: 'Not right now — maybe later.' } }
+    }},
+    cfyes: { thread: 't3', label: '19A · Shield up', next: 'payoff', msgs: [
+      { from: 'kite', ts: '10:28 AM', html: 'Great choice — I’ll set it up tonight. Your visitors will feel the speed by tomorrow morning. ⚡' }
+    ]},
+    cfno: { thread: 't3', label: '19B · No problem', next: 'payoff', msgs: [
+      { from: 'kite', ts: '10:28 AM', html: 'No problem at all — it’s one click whenever you’re curious. Nothing else changes.' }
+    ]},
+    payoff: { thread: 't3', label: '20 · Hands-off from here', next: 'perf', msgs: [
+      { from: 'kite', ts: '10:29 AM', html: 'While I work, I’ll also quietly tidy three little things I spotted:', card: CARD_PATTERNS },
+      { from: 'kite', ts: '10:30 AM', html: 'And that’s the whole setup 🎉 From here on: <strong>you ask in plain English, I do the website things.</strong> Welcome to hands-off websites. 🪁', reacts: ['🔥 4', '🙌 3', '🪁 2'] }
+    ]},
+
+    perf: { thread: 't4', label: '21 · Check my URL', next: 'report', msgs: [
+      { from: 'kite', ts: '10:46 AM', html: 'Ooh, fun one 🤩 Give me a minute with <span class="lnk">https://appsmith.com</span> — I’m checking how fast it feels, how easily Google finds you, and how convincing the pages are…', card: CARD_PERF }
+    ]},
+    report: { thread: 't4', label: '22 · Your live dashboard URL', next: 'mkideas', msgs: [
+      { from: 'kite', ts: '10:48 AM', html: 'And here’s the part I’m most excited to give you: <strong>your own dashboard URL</strong>. It re-checks all of this every morning — no more wondering:', card: CARD_URL }
+    ]},
+    mkideas: { thread: 't4', label: '23 · Pick a focus', msgs: [
+      { from: 'kite', ts: '10:49 AM', html: 'Now the ideas — and here the road forks. <strong>Which matters more to you right now?</strong>' }
+    ], choice: {
+      a: { label: 'More visitors — help people find us', next: 'seo',
+           reply: { from: 'you', ts: '10:50 AM', html: 'More <strong>visitors</strong> first — nobody can buy what they can’t find 😄' } },
+      b: { label: 'More customers — convince who’s already here', next: 'conv',
+           reply: { from: 'you', ts: '10:50 AM', html: 'More <strong>customers</strong> — traffic is okay, conversions are meh.' } }
+    }},
+    seo: { thread: 't4', label: '24A · Get-found ideas + URLs', next: 'parallel', msgs: [
+      { from: 'kite', ts: '10:51 AM', html: 'Great choice. Three ideas to get you found — and <strong>each one has a preview URL you can click right now</strong>:', card: CARD_IDEAS_SEO }
+    ]},
+    conv: { thread: 't4', label: '24B · Convincing ideas + URLs', next: 'parallel', msgs: [
+      { from: 'kite', ts: '10:51 AM', html: 'Great choice. Three ideas to turn visitors into customers — and <strong>each one has a preview URL you can click right now</strong>:', card: CARD_IDEAS_CONV }
+    ]},
+    parallel: { thread: 't4', label: '25 · Built in parallel', next: 'week', msgs: [
+      { from: 'kite', ts: '10:52 AM', html: '…and one more thing 😄 <strong>While we were chatting, I was building in parallel.</strong> These improvements are already live as previews — real URLs, open them on your phone:', card: CARD_PREVIEWS },
+      { from: 'kite', ts: '10:53 AM', html: 'That’s the loop from now on: <strong>you dream it, I build it, you click a URL to see it.</strong> 🪁', reacts: ['🤯 4', '🔥 3'] }
+    ]},
+
+    week: { thread: 't5', label: '26 · Monday — a 30-second edit', next: 'incident', msgs: [
+      { from: 'you', ts: 'Mon 9:12 AM', html: 'Can we change the homepage headline to <strong>“Build websites by chatting”</strong>?' },
+      { from: 'kite', ts: 'Mon 9:13 AM', html: 'Done — and nothing is public until you bless it:', card: CARD_EDIT },
+      { from: 'you', ts: 'Mon 9:14 AM', html: 'ship it 🚀' },
+      { from: 'kite', ts: 'Mon 9:14 AM', html: 'Live ✅ <span class="lnk">https://appsmith.com</span> — total time: 2 minutes, including you.' }
+    ]},
+    incident: { thread: 't5', label: '27 · Tuesday, 2 AM — while you slept', next: 'spike', msgs: [
+      { from: 'kite', ts: 'Tue 2:14 AM', html: '🚨→✅ Heads-up, <strong>no action needed</strong>: docs went down at 2:11 AM (an expired security certificate). I renewed it and had everything back in <strong>3 minutes</strong>. You were asleep. Your visitors barely noticed:', card: CARD_INCIDENT },
+      { from: 'you', ts: 'Tue 8:05 AM', html: 'Wait… that happened at <strong>2 AM</strong>?? 😳 Amazing.' }
+    ]},
+    spike: { thread: 't5', label: '28 · Wednesday — “why the spike?”', msgs: [
+      { from: 'you', ts: 'Wed 11:40 AM', html: 'Traffic just <strong>tripled</strong> since this morning?! Is something broken?' },
+      { from: 'kite', ts: 'Wed 11:41 AM', html: 'The opposite of broken 🎉 Your blog post hit the <strong>Hacker News front page</strong>: <span class="lnk">news.ycombinator.com/item?id=41372…</span> — I auto-scaled the servers, speed stayed green the whole time, and <strong>214 people joined the newsletter</strong>. Want me to add a “welcome, HN readers” banner? Takes me a minute.' }
+    ], choice: {
+      a: { label: 'Yes — add the banner!', next: 'bannerY',
+           reply: { from: 'you', ts: 'Wed 11:43 AM', html: 'Yes — <strong>add the banner</strong>! Strike while it’s hot 🔥' } },
+      b: { label: 'No — keep it clean', next: 'bannerN',
+           reply: { from: 'you', ts: 'Wed 11:43 AM', html: 'Nah — keep it clean. Let the post speak for itself.' } }
+    }},
+    bannerY: { thread: 't5', label: '29A · Banner up', next: 'launch', msgs: [
+      { from: 'kite', ts: 'Wed 11:44 AM', html: 'Banner’s live — with a special welcome and your best posts underneath: <span class="urlchip"><span class="ld"></span>appsmith.com</span> · I’ll take it down automatically when the wave passes. 🌊' }
+    ]},
+    bannerN: { thread: 't5', label: '29B · Clean it stays', next: 'launch', msgs: [
+      { from: 'kite', ts: 'Wed 11:44 AM', html: 'Respect — clean it stays 🧘 I’ll just quietly keep the servers scaled until the wave passes.' }
+    ]},
+    launch: { thread: 't5', label: '30 · Thursday — the launch ask', next: 'weekreport', msgs: [
+      { from: 'you', ts: 'Thu 4:30 PM', html: 'Big one: we want a <strong>summer sale</strong> to start Friday. Is that… possible?' },
+      { from: 'kite', ts: 'Thu 4:36 PM', html: 'Very possible — I prepared the whole kit while you finished your coffee ☕', card: CARD_LAUNCH },
+      { from: 'you', ts: 'Thu 4:40 PM', html: '<strong>go</strong> 🎉' }
+    ]},
+    weekreport: { thread: 't5', label: '31 · Friday — your week, one card', msgs: [
+      { from: 'kite', ts: 'Fri 5:00 PM', html: 'Sale is live and selling 🛍️ And since it’s Friday — here’s your first <strong>weekly report card</strong>:', card: CARD_WEEK },
+      { from: 'kite', ts: 'Fri 5:01 PM', html: 'One week in: you never opened a terminal, touched a server, or read a config file. <strong>That’s the product.</strong> Same time next Friday 📬 🪁', reacts: ['🏆 5', '🔥 4', '🪁 3'] }
+    ]}
+  };
+
+  /* ================= state ================= */
+
+  var chanmsgs = byId('chanmsgs');
+  var msgs = byId('msgs');
+  var threadtitle = byId('threadtitle');
+  var prevBtn = byId('prev');
+  var nextBtn = byId('next');
+  var replayBtn = byId('replay');
+  var stepLabel = byId('steplabel');
+  var ticksBox = byId('ticks');
+
+  var history = [];
+  var choices = {};
+  var pending = null;
+  var activeThread = null;
+  var busy = false;
+  var anims = 0;
+  var timers = [];
+  var counts = { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0 };
+  var lastTs = { t1: '', t2: '', t3: '', t4: '', t5: '' };
+
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; anims = 0; }
+  function scrollDown() { msgs.scrollTop = msgs.scrollHeight; }
+
+  /* ================= popups ================= */
+
+  var ghover = byId('ghover');
+  var ghOrg = byId('gh-org');
+  var ghInstall = byId('gh-install');
+  var ghRepos = [byId('gh-r0'), byId('gh-r1'), byId('gh-r2')];
+  function resetGh() {
+    ghover.classList.remove('on');
+    ghOrg.classList.remove('sel');
+    ghRepos.forEach(function (r) { r.classList.remove('chk'); });
+    ghInstall.classList.remove('press');
+    ghInstall.textContent = 'Install & Authorize';
+  }
+
+  var dynover = byId('dynover');
+  var dynwin = byId('dynwin');
+  function dynShow(html, wide) { dynwin.classList.toggle('wide', !!wide); dynwin.innerHTML = html; dynover.classList.add('on'); }
+  function dynOff() { dynover.classList.remove('on'); dynwin.classList.remove('wide'); dynwin.innerHTML = ''; }
+
+  /* ---- clickable URL previews ---- */
+  var SNAV = '<div class="snav"><span class="logo"><i>◆</i> Appsmith</span><span>Product</span><span>Pricing</span><span>Blog</span><span class="scta">Start free</span></div>';
+  function pvShell(url, page, live) {
+    return '<div class="pvbar' + (live ? ' live' : '') + '"><span>' + (live ? '🟢 LIVE — this is public right now' : '🪁 KITE PREVIEW — not public until you say “ship it”') + '</span><span class="pvclose">✕ close</span></div>' +
+      '<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url"><span class="padlock">🔒</span>' + url + '</div></div>' +
+      '<div class="site">' + page + '</div>';
+  }
+  function sitePreviewHTML(url) {
+    var u = url.replace(/^https?:\/\//, '');
+    if (u.indexOf('home-') === 0) return pvShell(u, SNAV +
+      '<div class="hero"><h2>Build websites by chatting.</h2><p>Tell Kite what you want — it designs, writes and ships it while you watch. No code, no dashboards, no stress.</p><span class="bigcta">Start free →</span></div>' +
+      '<div class="blocks"><div class="blk"><b>Say it</b>“Make the header blue” — done.</div><div class="blk"><b>See it</b>Every change gets a preview URL first.</div><div class="blk"><b>Ship it</b>One word and it’s live.</div></div>');
+    if (u.indexOf('pricing-') === 0) return pvShell(u, SNAV +
+      '<div class="hero" style="padding-bottom:18px;"><h2>Simple pricing.</h2><p>Three plans. Not six. You’re welcome 😄</p></div>' +
+      '<div class="pcards">' +
+      '<div class="pcard"><b>Starter</b><div class="pp">$19</div>1 website<br>Kite included<br>Email support</div>' +
+      '<div class="pcard hot"><span class="tag">MOST POPULAR</span><b>Pro</b><div class="pp">$49</div>3 websites<br>Custom domain<br>Priority Kite</div>' +
+      '<div class="pcard"><b>Team</b><div class="pp">$99</div>10 websites<br>5 teammates<br>SLA + reports</div></div>');
+    if (u.indexOf('contact-') === 0) return pvShell(u, SNAV +
+      '<div class="hero" style="padding-bottom:16px;"><h2>Say hello.</h2><p>Two fields. Eleven fewer questions than before.</p></div>' +
+      '<div class="frm"><div class="fin">Your email</div><div class="fin">What do you need?</div><span class="bigcta" style="text-align:center;">Send →</span></div>');
+    if (u.indexOf('blog-seo') === 0) return pvShell(u, SNAV +
+      '<div class="hero" style="padding-bottom:12px;"><h2>The blog, findable.</h2><p>Same posts — titles people actually search for.</p></div>' +
+      '<div class="rowlist">' +
+      '<div class="rowitem"><b>How to build a website without writing code</b><span class="old">was: “Musings, vol. 3”</span></div>' +
+      '<div class="rowitem"><b>Website costs in 2026: the honest breakdown</b><span class="old">was: “Some thoughts on spend”</span></div>' +
+      '<div class="rowitem"><b>AI website builders compared (we tested 7)</b><span class="old">was: “A little experiment”</span></div></div>');
+    if (u.indexOf('compare') === 0) return pvShell(u, SNAV +
+      '<div class="hero" style="padding-bottom:14px;"><h2>Appsmith vs the others.</h2><p>The page thousands of searchers were looking for.</p></div>' +
+      '<table class="cmp"><tr><th></th><th><b>Appsmith</b></th><th>Others</th></tr>' +
+      '<tr><td style="text-align:left;">Chat-managed</td><td class="y">✓</td><td class="n">✗</td></tr>' +
+      '<tr><td style="text-align:left;">Preview every change</td><td class="y">✓</td><td class="n">✗</td></tr>' +
+      '<tr><td style="text-align:left;">2 AM self-healing</td><td class="y">✓</td><td class="n">✗</td></tr></table>');
+    if (u.indexOf('docs-fast') === 0) return pvShell(u,
+      '<span class="speed">⚡ Loads in 0.4s — was 3.1s on AWS</span>' +
+      '<div class="docwrap" style="margin-top:12px;"><div class="docside"><b style="color:#111;">Docs</b><br>Getting started<br>Your first site<br>Custom domains<br>Secrets<br>FAQ</div>' +
+      '<div class="doc"><div class="skl" style="width:60%;"></div><div class="skl" style="width:92%;"></div><div class="skl" style="width:85%;"></div><div class="skl" style="width:88%;"></div><div class="skl" style="width:40%;"></div><div class="skl" style="width:90%;height:60px;border-radius:8px;"></div><div class="skl" style="width:75%;"></div></div></div>');
+    if (u.indexOf('emails-v2') === 0 || u.indexOf('email.preview') === 0) {
+      var isDraft = u.indexOf('email.preview') === 0;
+      return pvShell(u,
+        '<div class="mailcard"><div class="mailhead">◆ Appsmith' + (isDraft ? ' — Summer sale ☀️' : '') + '</div><div class="mailbody">' +
+        (isDraft
+          ? '<b style="color:#111;">To:</b> 3,400 subscribers<br><b style="color:#111;">Subject:</b> Our first summer sale ☀️ (20% off inside)<br><br>Friends — for one week, everything is 20% off with code <b>SUMMER20</b>. That’s it. That’s the email. 🧡<br><br><span class="bigcta" style="font-size:11px;padding:6px 14px;">Shop the sale →</span>'
+          : '<b style="color:#111;">Thanks for your order! 🧡</b><br><br><div class="mrow"><span>Pro plan · yearly</span><span>$490.00</span></div><div class="mrow"><span>Discount (SUMMER20)</span><span>−$98.00</span></div><div class="mrow"><b style="color:#111;">Total</b><b style="color:#111;">$392.00</b></div><br>Receipt #10422 · questions? Just reply.') +
+        '</div></div>');
+    }
+    if (u.indexOf('sale.') === 0) return pvShell(u, SNAV +
+      '<div class="salehero"><h2>SUMMER SALE — 20% OFF</h2><p>Everything. One week only.</p>' +
+      '<div class="cdown"><span class="cd">01<small>DAYS</small></span><span class="cd">08<small>HRS</small></span><span class="cd">22<small>MIN</small></span><span class="cd">41<small>SEC</small></span></div>' +
+      '<span class="code">CODE: SUMMER20</span><br><br><span class="bigcta">Shop the sale →</span></div>');
+    if (u.indexOf('kite.ai/appsmith/insights') === 0) return pvShell(u,
+      '<div class="hero" style="text-align:left;padding:22px 24px 10px;"><h2 style="font-size:20px;">Website performance</h2><p style="margin:0;max-width:none;">appsmith.com · refreshed today 6:00 AM</p></div>' +
+      '<div style="padding:8px 24px 8px;">' +
+      '<div class="meterrow"><span class="ml">Speed</span><span class="mbar"><i class="mfill" style="width:91%;background:linear-gradient(90deg,#047857,#6ee7b7);"></i></span><span class="msc">91</span></div>' +
+      '<div class="meterrow"><span class="ml">Google visibility</span><span class="mbar"><i class="mfill" style="width:74%;background:linear-gradient(90deg,#1d4ed8,#93c5fd);"></i></span><span class="msc">74</span></div>' +
+      '<div class="meterrow"><span class="ml">Mobile experience</span><span class="mbar"><i class="mfill" style="width:90%;background:linear-gradient(90deg,#047857,#6ee7b7);"></i></span><span class="msc">90</span></div></div>' +
+      '<div class="blocks" style="padding-top:6px;"><div class="blk"><b>18,204</b>visitors this week ↑212%</div><div class="blk"><b>99.99%</b>uptime, 30 days</div><div class="blk"><b>3 ideas</b>waiting in your inbox</div></div>', true);
+    if (u.indexOf('kite.ai/appsmith/incidents') === 0) return pvShell(u,
+      '<span class="statuschip">✓ RESOLVED — AUTOMATICALLY</span>' +
+      '<div class="hero" style="text-align:left;padding:12px 24px 8px;"><h2 style="font-size:19px;">#142 — expired certificate on docs</h2><p style="margin:0;max-width:none;">Tuesday · total downtime 3 minutes · ~4 visitors affected</p></div>' +
+      '<div class="tline"><div class="tl2"><b>2:11 AM</b><span>Monitoring saw docs failing — certificate expired.</span></div>' +
+      '<div class="tl2"><b>2:12 AM</b><span>Kite issued and installed a fresh certificate.</span></div>' +
+      '<div class="tl2"><b>2:13 AM</b><span>Service restarted, every page re-checked.</span></div>' +
+      '<div class="tl2"><b>2:14 AM</b><span><b>All green.</b> Owner notified in Slack — no action needed.</span></div></div>', true);
+    if (u.indexOf('kite.ai/appsmith/links') === 0) return pvShell(u,
+      '<div class="hero" style="text-align:left;padding:22px 24px 10px;"><h2 style="font-size:19px;">9 broken links</h2><p style="margin:0;max-width:none;">Google keeps tripping on these — I can fix all of them in one go.</p></div>' +
+      '<div class="rowlist"><div class="rowitem"><b>/old-pricing</b> → 404 · linked from 3 pages</div><div class="rowitem"><b>/team-2023</b> → 404 · linked from the footer</div><div class="rowitem"><b>/docs/v1/setup</b> → 404 · linked from 12 blog posts</div><div class="rowitem" style="border-bottom:none;color:#999;">…and 6 more</div></div>', true);
+    if (u.indexOf('news.ycombinator.com') === 0) return pvShell(u,
+      '<div class="hnbar">Y Hacker News</div>' +
+      '<div class="hnitem"><div class="t">▲ Show HN: We manage our websites by chatting with an AI</div><div class="m">412 points · by subhrashis · 6 hours ago · 218 comments</div></div>', true);
+    if (u.indexOf('appsmith.com') === 0) return pvShell(u, SNAV +
+      '<div class="hero"><h2>Build websites by chatting.</h2><p>Tell Kite what you want — it designs, writes and ships it while you watch.</p><span class="bigcta">Start free →</span></div>' +
+      '<div class="blocks"><div class="blk"><b>Say it</b>Plain English in, website out.</div><div class="blk"><b>See it</b>Preview URLs before anything ships.</div><div class="blk"><b>Ship it</b>One word and it’s live.</div></div>', true);
+    return pvShell(u, SNAV + '<div class="hero"><h2>Preview</h2><p>' + u + '</p></div>');
+  }
+  function openPreview(url) {
+    dynShow(sitePreviewHTML(url), true);
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('.pvclose')) { dynOff(); return; }
+    if (e.target === dynover && anims === 0) { dynOff(); return; }
+    if (anims > 0) return;
+    var un = e.target.closest('.unfurl');
+    if (un) { openPreview(un.querySelector('.uu').textContent.trim()); return; }
+    var chip = e.target.closest('.urlchip, .lnk');
+    if (chip) openPreview(chip.textContent.trim());
+  });
+  function dynPress(label) {
+    var b = dynwin.querySelector('.ghinstall');
+    if (b) { b.classList.add('press'); if (label) b.textContent = label; }
+  }
+
+  function popShell(url, top, body, foot) {
+    return '<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url"><span class="padlock">🔒</span>' + url + '</div></div>' +
+      top + '<div class="ghbody">' + body +
+      '<div class="ghfoot">' + (foot || 'Next: back to Kite in Slack') + '</div></div>';
+  }
+
+  function oauthHTML(svc) {
+    if (svc === 'vercel') return popShell(
+      'vercel.com/oauth/authorize?client_id=kite-ai',
+      '<div class="ghtop vc"><span class="tico">▲</span> Vercel — Authorize Kite AI</div>',
+      '<p class="ghq">Kite AI wants to access team <b>appsmith</b></p>' +
+      '<div class="ghperm" style="border-top:none;padding-top:0;">• Deployments — create, promote, roll back<br>• Projects &amp; domains — manage settings<br>• Environment — read &amp; write</div>' +
+      '<button class="ghinstall" type="button">Allow</button>');
+    if (svc === 'aws') return popShell(
+      'signin.aws.amazon.com/authorize?client=kite-ai',
+      '<div class="ghtop aws"><span class="tico" style="font-size:8px;">AWS</span> AWS — Create admin role</div>',
+      '<p class="ghq">Kite AI requests an admin role in account <b>appsmith-prod (3482-…)</b></p>' +
+      '<div class="ghperm" style="border-top:none;padding-top:0;">• Role: <b>KiteManagement</b> (AdministratorAccess)<br>• S3 · CloudFront · Lambda · Route 53<br>• CloudWatch — read logs &amp; alarms</div>' +
+      '<button class="ghinstall" type="button">Create role &amp; allow</button>');
+    return popShell(
+      'resend.com/oauth/authorize?client=kite-ai',
+      '<div class="ghtop rs"><span class="tico">✉</span> Resend — Authorize Kite AI</div>',
+      '<p class="ghq">Kite AI wants to manage email for <b>appsmith.com</b></p>' +
+      '<div class="ghperm" style="border-top:none;padding-top:0;">• Send transactional email<br>• Manage domains &amp; DNS records<br>• Create &amp; rotate API keys</div>' +
+      '<button class="ghinstall" type="button">Allow access</button>');
+  }
+
+  /* the real Kite secrets page (staging.kite.ai/app-details/…/secrets) */
+  var KRAIL =
+    '<div class="krail"><div class="klogo">k</div>' +
+    '<div class="kri"><i>▦</i>Website</div>' +
+    '<div class="kri"><i>⟨⟩</i>Code</div>' +
+    '<div class="kri on"><i>🔑</i>Secrets</div>' +
+    '<div class="kri"><i>📈</i>Analytics</div>' +
+    '<div class="kri"><i>📊</i>Growth</div>' +
+    '<div class="kri"><i>⚙</i>Settings</div></div>';
+
+  var SECMGR_HTML =
+    '<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url"><span class="padlock">🔒</span>staging.kite.ai/app-details/5ba873ac-…-142719d5e4d2/secrets</div></div>' +
+    '<div class="ksecpage">' + KRAIL +
+    '<div class="ksmain">' +
+      '<div class="kshead"><span class="fw">marketing-site</span><span class="pill">Next.js</span><span class="pill">⑂ Main</span><span class="pub">⊕ Publish</span></div>' +
+      '<div class="ksbody"><h2>Secrets</h2>' +
+        '<div class="ksvault"><span class="lk">🔒</span><span><b>Secret vault</b><span class="mono">backend/.env · 3 keys</span></span></div>' +
+        '<div class="ksfile">📄 backend/.env <span class="cnt">3 keys</span></div>' +
+        '<div class="ksadd"><span class="in">SECRET_NAME</span><span class="in" style="flex:1.6;">value</span><span class="ab">＋ Add secret</span></div>' +
+        '<div class="kstab">' +
+          '<div class="th"><span>Name</span><span>Value</span><span style="text-align:right;">Actions</span></div>' +
+          '<div class="ksrow" id="sm-0"><span class="kn">🔑 DATABASE_URL</span><span class="kvv"></span><span class="kact">👁 💾 🗑</span></div>' +
+          '<div class="ksrow" id="sm-1"><span class="kn">🔑 STRIPE_SECRET_KEY</span><span class="kvv"></span><span class="kact">👁 💾 🗑</span></div>' +
+          '<div class="ksrow" id="sm-2"><span class="kn">🔑 RESEND_API_KEY</span><span class="kvv"></span><span class="kact">👁 💾 🗑</span></div>' +
+        '</div>' +
+      '</div>' +
+    '</div></div>';
+
+  /* the real Kite integrations page (staging.kite.ai/integrations) */
+  var INTEG = [
+    { k: 'openai', i: '<span class="si nt">◎</span>', n: 'OpenAI (ChatGPT)', d: 'AI research and deployment company — connect your OpenAI account.' },
+    { k: 'github', i: '<span class="si gh">' + GH_ICON + '</span>', n: 'GitHub', d: 'Connect your GitHub account for repository access.' },
+    { k: 'vercel', i: '<span class="si vc">▲</span>', n: 'Vercel', d: 'Deployments, previews, domains and rollbacks for your websites.' },
+    { k: 'aws', i: '<span class="si aws">AWS</span>', n: 'AWS', d: 'S3, CloudFront, Lambda and the rest of the heavy machinery.' },
+    { k: 'resend', i: '<span class="si rs">✉</span>', n: 'Resend', d: 'Transactional email — receipts, contact forms, campaigns.' },
+    { k: 'slack', i: '<span class="si sl">S</span>', n: 'Slack', d: 'Connect the Kite bot to chat with Kite and get updates in Slack.' },
+    { k: 'notion', i: '<span class="si nt">N</span>', n: 'Notion', d: 'The all-in-one workspace for you and your team.' }
+  ];
+  function integrationsHTML(hl, connected) {
+    var rows = INTEG.map(function (r) {
+      var btn = connected.indexOf(r.k) > -1
+        ? '<span class="kpbtn ok">✓ Connected</span>'
+        : '<span class="kpbtn">Connect</span>';
+      return '<div class="kprow' + (r.k === hl ? ' hl' : '') + '">' + r.i +
+        '<span class="desc"><b>' + r.n + '</b><span>' + r.d + '</span></span>' + btn + '</div>';
+    }).join('');
+    return '<div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url"><span class="padlock">🔒</span>staging.kite.ai/integrations</div></div>' +
+      '<div class="kitepage">' +
+        '<div class="kpside"><div class="kplogo">kite</div>' +
+          '<div class="kpuser"><b>Subhrashis Das</b><span>Owner</span></div>' +
+          '<div class="kpnav"><div>Your websites</div><div>Tasks</div><div>Workflows</div><div>Skills</div><div>Agents</div><div>Billing</div><div class="on">Integrations</div><div>Knowledge</div></div>' +
+        '</div>' +
+        '<div class="kpmain"><h3>Integrations</h3><div class="kpsub">Manage your third-party connections.</div>' +
+          '<div class="kptabs"><span class="on">App integrations</span><span>MCP servers</span></div>' +
+          '<div class="kpsearch">Search integrations…</div>' + rows +
+        '</div>' +
+      '</div>';
+  }
+  function pressIntegRow() {
+    var b = dynwin.querySelector('.kprow.hl .kpbtn');
+    if (b) { b.classList.add('press'); b.textContent = 'Connecting…'; }
+  }
+
+  /* ================= card animations ================= */
+
+  function startCounters(c) {
+    c.querySelectorAll('[data-count]').forEach(function (n) {
+      var target = parseInt(n.getAttribute('data-count'), 10);
+      var shown = 0;
+      var iv = setInterval(function () {
+        shown = Math.min(target, shown + Math.max(1, Math.round(target / 20)));
+        n.textContent = shown;
+        if (shown >= target) clearInterval(iv);
+      }, 60);
+      timers.push(iv);
+    });
+  }
+
+  function runCardAnims(root) {
+    root.querySelectorAll('[data-anim="connect"]').forEach(function (c) {
+      anims++; updateBar();
+      later(function () { c.setAttribute('data-state', 'busy'); scrollDown(); }, 700);
+      later(function () { dynShow(integrationsHTML('github', ['slack']), true); }, 1300);
+      later(function () { pressIntegRow(); }, 2500);
+      later(function () { dynOff(); ghover.classList.add('on'); }, 3200);
+      later(function () { ghOrg.classList.add('sel'); }, 4000);
+      ghRepos.forEach(function (r, i) {
+        later(function () { r.classList.add('chk'); ghInstall.textContent = 'Install & Authorize (' + (i + 1) + (i ? ' repositories)' : ' repository)'); }, 4700 + i * 450);
+      });
+      later(function () { ghInstall.classList.add('press'); ghInstall.textContent = 'Installing …'; }, 6300);
+      later(function () { resetGh(); dynShow(integrationsHTML(null, ['slack', 'github']), true); }, 7200);
+      later(function () { dynOff(); c.setAttribute('data-state', 'done'); anims--; updateBar(); scrollDown(); }, 8400);
+    });
+
+    root.querySelectorAll('[data-anim="ghsetup"]').forEach(function (c) {
+      var rows = c.querySelectorAll('.chkrow');
+      anims++; updateBar();
+      rows.forEach(function (r, i) {
+        later(function () { r.classList.add('done'); scrollDown(); }, 700 + i * 800);
+      });
+      later(function () { anims--; updateBar(); }, 900 + rows.length * 800);
+    });
+
+    root.querySelectorAll('[data-anim="grind"]').forEach(function (c) {
+      var lines = c.querySelectorAll('.tl');
+      anims++; updateBar();
+      lines.forEach(function (line, i) {
+        later(function () {
+          line.classList.add('show');
+          scrollDown();
+          if (i === lines.length - 1) { anims--; updateBar(); }
+        }, 350 + i * 380);
+      });
+    });
+
+    root.querySelectorAll('[data-anim="scan"]').forEach(function (c) {
+      var rows = c.querySelectorAll('.siterow');
+      rows.forEach(function (row, i) {
+        later(function () {
+          row.querySelector('.sst').textContent = 'reading …';
+          row.querySelector('.fill').style.width = '100%';
+        }, 300 + i * 1050);
+        later(function () {
+          row.querySelector('.sst').textContent = row.querySelector('.sst').getAttribute('data-final');
+        }, 1250 + i * 1050);
+      });
+      later(function () { startCounters(c); scrollDown(); }, 500 + rows.length * 1050);
+    });
+
+    root.querySelectorAll('[data-anim="perf"]').forEach(function (c) {
+      later(function () {
+        c.querySelectorAll('.mfill').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
+        startCounters(c);
+        scrollDown();
+      }, 400);
+    });
+
+    root.querySelectorAll('[data-anim="access"]').forEach(function (c) {
+      var rows = c.querySelectorAll('.accrow');
+      var seq = [
+        { svc: 'vercel', press: 'Allow ✓' },
+        { svc: 'aws', press: 'Role created ✓' },
+        { svc: 'resend', press: 'Allow ✓' }
+      ];
+      var done = ['slack', 'github'];
+      anims++; updateBar();
+      seq.forEach(function (s, i) {
+        var base = 500 + i * 3600;
+        var connectedNow = done.concat(seq.slice(0, i).map(function (x) { return x.svc; }));
+        later(function () { dynShow(integrationsHTML(s.svc, connectedNow), true); }, base);
+        later(function () { pressIntegRow(); }, base + 1100);
+        later(function () { dynShow(oauthHTML(s.svc), false); }, base + 1800);
+        later(function () { dynPress(s.press); }, base + 2800);
+        later(function () {
+          rows[i].classList.add('ok');
+          rows[i].querySelector('.ast').textContent = 'ADMIN ✓';
+          scrollDown();
+        }, base + 3300);
+      });
+      later(function () { dynShow(integrationsHTML(null, done.concat(seq.map(function (x) { return x.svc; }))), true); }, 500 + seq.length * 3600);
+      later(function () { dynOff(); anims--; updateBar(); scrollDown(); }, 1700 + seq.length * 3600);
+    });
+
+    root.querySelectorAll('[data-anim="vault"]').forEach(function (c) {
+      var rows = c.querySelectorAll('.vrow');
+      anims++; updateBar();
+      later(function () { dynShow(SECMGR_HTML, true); }, 600);
+      [0, 1, 2].forEach(function (i) {
+        later(function () {
+          var r = dynwin.querySelector('#sm-' + i);
+          if (r) { r.classList.add('filled'); r.querySelector('.kvv').textContent = '••••••••••••••••••••'; }
+        }, 1600 + i * 800);
+      });
+      later(function () { dynOff(); }, 4800);
+      rows.forEach(function (row, i) {
+        later(function () { row.classList.add('added'); scrollDown(); }, 5000 + i * 350);
+      });
+      later(function () { anims--; updateBar(); }, 5100 + rows.length * 350);
+    });
+  }
+
+  function settleEl(el) {
+    el.style.animation = 'none';
+    el.querySelectorAll('.conn').forEach(function (c) { c.setAttribute('data-state', 'done'); });
+    el.querySelectorAll('.term .tl').forEach(function (l) { l.classList.add('show'); l.style.animation = 'none'; });
+    el.querySelectorAll('.scanbar .fill').forEach(function (f) { f.style.transition = 'none'; f.style.width = '100%'; });
+    el.querySelectorAll('.mfill').forEach(function (f) { f.style.transition = 'none'; f.style.width = f.getAttribute('data-w') + '%'; });
+    el.querySelectorAll('.sst').forEach(function (s) { s.textContent = s.getAttribute('data-final'); });
+    el.querySelectorAll('[data-count]').forEach(function (c) { c.textContent = c.getAttribute('data-count'); });
+    el.querySelectorAll('.vrow').forEach(function (r) { r.classList.add('added'); });
+    el.querySelectorAll('.chkrow').forEach(function (r) { r.classList.add('done'); });
+    el.querySelectorAll('.accrow').forEach(function (r) {
+      r.classList.add('ok');
+      var a = r.querySelector('.ast'); if (a) a.textContent = 'ADMIN ✓';
+    });
+  }
+
+  /* ================= counts ================= */
+
+  function refreshCounts(tid) {
+    var n = counts[tid];
+    var word = n === 1 ? ' reply' : ' replies';
+    var tbn = byId('tbn-' + tid);
+    if (tbn) tbn.textContent = n === 0 ? 'Reply in thread' : n + word;
+    var tbl = byId('tbl-' + tid);
+    if (tbl) tbl.textContent = n === 0 ? '' : '· last reply ' + lastTs[tid];
+    if (activeThread === tid) {
+      var rc = byId('replycount');
+      if (rc) rc.textContent = n === 0 ? 'no replies yet' : n + word;
+    }
+  }
+  function bumpCount(tid, ts) { counts[tid]++; lastTs[tid] = ts; refreshCounts(tid); }
+
+  /* ================= channel + thread rendering ================= */
+
+  function addChanParent(tid, animated) {
+    var el = msgEl(THREADS[tid].parent);
+    el.id = 'chp-' + tid;
+    if (!animated) el.style.animation = 'none';
+    var bar = document.createElement('div');
+    bar.className = 'threadbar';
+    bar.innerHTML =
+      '<span class="tavs"><i class="k">' + KITE_AV + '</i><i class="y">S</i></span>' +
+      '<span class="tbn" id="tbn-' + tid + '">Reply in thread</span>' +
+      '<span class="tblast" id="tbl-' + tid + '"></span>' +
+      '<span class="tbv">View thread ›</span>';
+    el.querySelector('.body').appendChild(bar);
+    chanmsgs.appendChild(el);
+    chanmsgs.scrollTop = chanmsgs.scrollHeight;
+    refreshCounts(tid);
+  }
+
+  function setActiveParent(tid) {
+    chanmsgs.querySelectorAll('.msg').forEach(function (m) { m.classList.remove('selp'); });
+    var p = byId('chp-' + tid);
+    if (p) p.classList.add('selp');
+  }
+
+  function choiceEl(id, decided) {
+    var ch = NODES[id].choice;
+    var d = document.createElement('div');
+    d.className = 'choice' + (decided ? ' decided' : '');
+    d.id = 'choice-' + id;
+    d.innerHTML =
+      '<div class="chx a' + (decided === 'a' ? ' sel' : '') + '" data-node="' + id + '" data-opt="a"><span class="ol">A</span><span>' + ch.a.label + '</span></div>' +
+      '<div class="chx b' + (decided === 'b' ? ' sel' : '') + '" data-node="' + id + '" data-opt="b"><span class="ol">B</span><span>' + ch.b.label + '</span></div>';
+    if (decided) d.style.animation = 'none';
+    return d;
+  }
+
+  function rebuildThread(tid) {
+    activeThread = tid;
+    threadtitle.textContent = '· ' + THREADS[tid].title;
+    msgs.innerHTML = '';
+    var p = msgEl(THREADS[tid].parent);
+    p.style.animation = 'none';
+    msgs.appendChild(p);
+    var rd = document.createElement('div');
+    rd.className = 'replydiv';
+    rd.innerHTML = '<span id="replycount"></span>';
+    msgs.appendChild(rd);
+    history.forEach(function (id) {
+      var n = NODES[id];
+      if (n.thread !== tid) return;
+      n.msgs.forEach(function (m) {
+        var el = msgEl(m); settleEl(el); msgs.appendChild(el);
+      });
+      if (n.choice) {
+        var dec = choices[id] || null;
+        msgs.appendChild(choiceEl(id, dec));
+        if (dec) {
+          var rm = msgEl(n.choice[dec].reply); settleEl(rm); msgs.appendChild(rm);
+        }
+      }
+    });
+    refreshCounts(tid);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function rebuildAll() {
+    clearTimers(); resetGh(); dynOff();
+    busy = false; pending = null;
+    counts = { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0 };
+    lastTs = { t1: '', t2: '', t3: '', t4: '', t5: '' };
+    history.forEach(function (id) {
+      var n = NODES[id], t = n.thread;
+      n.msgs.forEach(function (m) { counts[t]++; lastTs[t] = m.ts; });
+      if (n.choice && choices[id]) { counts[t]++; lastTs[t] = n.choice[choices[id]].reply.ts; }
+    });
+    chanmsgs.innerHTML = '<div class="daybreak"><span>Today</span></div>';
+    var seen = {}, orderT = [];
+    history.forEach(function (id) {
+      var t = NODES[id].thread;
+      if (!seen[t]) { seen[t] = 1; orderT.push(t); }
+    });
+    if (!orderT.length) orderT = ['t1'];
+    orderT.forEach(function (t) { addChanParent(t, false); });
+    var tid = history.length ? NODES[history[history.length - 1]].thread : 't1';
+    rebuildThread(tid);
+    var last = history[history.length - 1];
+    if (last && NODES[last].choice && !choices[last]) pending = last;
+    setActiveParent(tid);
+    ['t1', 't2', 't3', 't4', 't5'].forEach(refreshCounts);
+    updateBar();
+  }
+
+  /* ================= playback ================= */
+
+  function appendMessage(m, done) {
+    var tid = activeThread;
+    if (m.from === 'kite') {
+      var t = document.createElement('div');
+      t.className = 'typing';
+      t.innerHTML = '<div style="width:38px;"></div><div><div class="bub"><i></i><i></i><i></i></div></div>';
+      msgs.appendChild(t);
+      scrollDown();
+      later(function () {
+        t.remove();
+        var el = msgEl(m);
+        msgs.appendChild(el);
+        runCardAnims(el);
+        bumpCount(tid, m.ts);
+        scrollDown();
+        done();
+      }, 750);
+    } else {
+      var el = msgEl(m);
+      msgs.appendChild(el);
+      runCardAnims(el);
+      bumpCount(tid, m.ts);
+      scrollDown();
+      done();
+    }
+  }
+
+  function playNode(id) {
+    var node = NODES[id], tid = node.thread;
+    if (!byId('chp-' + tid)) addChanParent(tid, true);
+    if (activeThread !== tid) rebuildThread(tid);
+    setActiveParent(tid);
+    history.push(id);
+    busy = true; updateBar();
+    var q = node.msgs.slice();
+    (function nx() {
+      if (!q.length) {
+        if (node.choice) {
+          msgs.appendChild(choiceEl(id, null));
+          pending = id;
+          scrollDown();
+        }
+        busy = false; updateBar();
+        return;
+      }
+      appendMessage(q.shift(), function () { later(nx, 250); });
+    })();
+  }
+
+  function nextAfter(id) {
+    var n = NODES[id];
+    if (n.choice) {
+      var o = choices[id];
+      return o ? n.choice[o].next : null;
+    }
+    return n.next || null;
+  }
+
+  function updateBar() {
+    var locked = busy || anims > 0;
+    var last = history[history.length - 1];
+    var nextId = history.length === 0 ? 'hello' : (pending ? null : nextAfter(last));
+    prevBtn.disabled = locked || history.length === 0;
+    nextBtn.disabled = locked || !nextId;
+    stepLabel.textContent = pending
+      ? 'Your move — choose A or B ↑'
+      : history.length === 0
+        ? 'Start the demo — press ›'
+        : NODES[last].label + (nextId ? '' : ' · the end 🎉');
+    ticksBox.innerHTML = '';
+    history.forEach(function (id, i) {
+      var t = document.createElement('span');
+      t.className = 'tick on' + (i === history.length - 1 ? ' cur' : '');
+      ticksBox.appendChild(t);
+    });
+  }
+
+  function goNext() {
+    if (busy || anims > 0) return;
+    if (pending) {
+      var c = byId('choice-' + pending);
+      if (c) {
+        c.classList.remove('nudge');
+        void c.offsetWidth;
+        c.classList.add('nudge');
+      }
+      return;
+    }
+    var nid = history.length === 0 ? 'hello' : nextAfter(history[history.length - 1]);
+    if (!nid) return;
+    playNode(nid);
+  }
+
+  function goPrev() {
+    if (busy || anims > 0 || history.length === 0) return;
+    var last = history.pop();
+    delete choices[last];
+    rebuildAll();
+  }
+
+  function replay() {
+    history = [];
+    choices = {};
+    rebuildAll();
+  }
+
+  /* ================= events ================= */
+
+  msgs.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chx');
+    if (!chip) return;
+    var id = chip.getAttribute('data-node'), opt = chip.getAttribute('data-opt');
+    if (pending !== id || busy || anims > 0) return;
+    choices[id] = opt;
+    pending = null;
+    var box = byId('choice-' + id);
+    box.classList.add('decided');
+    chip.classList.add('sel');
+    busy = true; updateBar();
+    appendMessage(NODES[id].choice[opt].reply, function () { busy = false; updateBar(); });
+  });
+
+  nextBtn.addEventListener('click', goNext);
+  prevBtn.addEventListener('click', goPrev);
+  replayBtn.addEventListener('click', replay);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+  });
+
+  rebuildAll();
+})();
+</script>
+
+</body>
+</html>
