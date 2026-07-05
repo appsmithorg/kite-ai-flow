@@ -336,6 +336,8 @@
   .choice.decided .chx.sel .ol { background: var(--green); }
   .choice.nudge { animation: nudge .4s ease; }
   @keyframes nudge { 0%,100% { transform: none; } 30% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
+  .chint { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--muted); letter-spacing: 0.04em; padding-left: 2px; }
+  .choice.decided .chint { display: none; }
 
   /* GitHub-setup checklist */
   .chkrow { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--text-2); padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fcfcfb; margin-bottom: 6px; transition: border-color .25s ease, background .25s ease; }
@@ -496,9 +498,14 @@
   .kprow .desc { min-width: 0; flex: 1; }
   .kprow .desc b { display: block; font-size: 12px; color: #111; }
   .kprow .desc span { display: block; font-size: 10.5px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kpbtn { border: 1px solid #ddd; border-radius: 7px; padding: 4px 13px; font-weight: 700; font-size: 11px; color: #111; background: #fff; white-space: nowrap; flex: none; transition: background .2s ease, color .2s ease; }
+  .kpbtn { border: 1px solid #ddd; border-radius: 7px; padding: 4px 13px; font-weight: 700; font-size: 11px; color: #111; background: #fff; white-space: nowrap; flex: none; transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
   .kpbtn.press { background: var(--kite); color: #fff; border-color: var(--kite); }
   .kpbtn.ok { color: var(--green); border-color: var(--green-line); background: var(--green-soft); }
+  .kpbtn.dis { color: #b91c1c; border-color: #f3c6c6; background: #fff; font-weight: 600; margin-left: 6px; }
+  .kpbtn.dis.press { background: var(--red); color: #fff; border-color: var(--red); }
+  .kpbtn.dis.glow { animation: disglow 1.2s ease-in-out infinite; }
+  @keyframes disglow { 0%, 100% { box-shadow: 0 0 0 0 rgba(185,28,28,0); } 50% { box-shadow: 0 0 0 4px rgba(185,28,28,0.18); } }
+  .kptoast { background: var(--green-soft); border: 1px solid var(--green-line); color: var(--green); border-radius: 8px; padding: 6px 11px; font-size: 11px; font-weight: 700; margin-bottom: 9px; }
   .si.gh { background: #24292f; }
   .si.gh svg { width: 13px; height: 13px; }
   .si.sl { background: #4a154b; }
@@ -916,6 +923,19 @@
       '<div class="vrow"><span class="key">RESEND_API_KEY</span><span class="use">emails/send.ts:4</span><span class="vst need">MISSING</span><span class="vst ok">IN VAULT</span><span class="val">••••••••••</span></div>' +
     '</div>';
 
+  var CARD_OFFSWITCH =
+    '<div class="card" data-anim="offswitch">' +
+      '<div class="chead"><span class="cico lock">🔌</span><span class="ct">Your off switch — let me show you, live</span><span class="cs">no lock-in, ever</span></div>' +
+      '<p class="cd" style="margin:0;">I’ll open your Integrations page. See the <strong style="color:var(--red);">Disconnect</strong> button sitting next to every connection? That’s deliberate. The day you want me gone, it’s <strong>one click</strong> — no phone call, no “are you sure” maze, no hostage-taking.</p>' +
+    '</div>';
+
+  var CARD_AWSOFF =
+    '<div class="card conn" data-state="busy" data-anim="awsoff">' +
+      '<div class="chead"><span class="cico" style="background:var(--red-soft);border:1px solid var(--red-line);">✂️</span><span class="ct">Revoking my own AWS access</span><span class="cs">staging.kite.ai/integrations</span></div>' +
+      '<div class="state busy"><p class="cd"><span class="spinner"></span>Opening Integrations → pressing <strong>Disconnect</strong> on AWS …</p></div>' +
+      '<div class="state done"><div class="okline"><span class="tick">✓</span> AWS access revoked · reconnect any time with one click</div></div>' +
+    '</div>';
+
   var CARD_MOVE =
     '<div class="card">' +
       '<div class="chead"><span class="cico rocket">📦</span><span class="ct">Move docs: AWS → Vercel</span><span class="cs">my strongest recommendation</span></div>' +
@@ -1110,7 +1130,8 @@
     }},
     safe: { thread: 't2', label: '11B · A fair question', next: 'grant', msgs: [
       { from: 'kite', ts: '10:09 AM', html: 'Great question — you should <em>always</em> ask that 👏 Here’s the plain answer:', card: CARD_SAFE },
-      { from: 'you', ts: '10:10 AM', html: 'Okay, that works for me — <strong>go ahead</strong>. ✅' }
+      { from: 'kite', ts: '10:09 AM', html: 'And because trust is shown, not promised — here’s <strong>your off switch</strong>:', card: CARD_OFFSWITCH },
+      { from: 'you', ts: '10:10 AM', html: 'Okay, the Disconnect button next to everything sold me 😄 <strong>Go ahead.</strong> ✅' }
     ]},
     grant: { thread: 't2', label: '12 · Three approval screens', next: 'vault', msgs: [
       { from: 'kite', ts: '10:10 AM', html: 'Brilliant. Connecting to each one now — you’ll see three quick approval screens, just like the GitHub one:', card: CARD_ACCESS }
@@ -1145,24 +1166,39 @@
       b: { label: 'Not right now', next: 'cfno',
            reply: { from: 'you', ts: '10:27 AM', html: 'Not right now — maybe later.' } }
     }},
-    cfyes: { thread: 't3', label: '19A · Shield up', next: 'payoff', msgs: [
+    cfyes: { thread: 't3', label: '19A · Shield up', next: function (ch) { return ch.move === 'a' ? 'awsq' : 'payoff'; }, msgs: [
       { from: 'kite', ts: '10:28 AM', html: 'Great choice — I’ll set it up tonight. Your visitors will feel the speed by tomorrow morning. ⚡' }
     ]},
-    cfno: { thread: 't3', label: '19B · No problem', next: 'payoff', msgs: [
+    cfno: { thread: 't3', label: '19B · No problem', next: function (ch) { return ch.move === 'a' ? 'awsq' : 'payoff'; }, msgs: [
       { from: 'kite', ts: '10:28 AM', html: 'No problem at all — it’s one click whenever you’re curious. Nothing else changes.' }
     ]},
-    payoff: { thread: 't3', label: '20 · Hands-off from here', next: 'perf', msgs: [
-      { from: 'kite', ts: '10:29 AM', html: 'While I work, I’ll also quietly tidy three little things I spotted:', card: CARD_PATTERNS },
-      { from: 'kite', ts: '10:30 AM', html: 'And that’s the whole setup 🎉 From here on: <strong>you ask in plain English, I do the website things.</strong> Welcome to hands-off websites. 🪁', reacts: ['🔥 4', '🙌 3', '🪁 2'] }
+    awsq: { thread: 't3', label: '20 · The disconnect moment', msgs: [
+      { from: 'kite', ts: '10:29 AM', html: 'One more thing — a tidy-up I promised myself. Once docs moves to Vercel, <strong>I no longer need AWS at all</strong>. I don’t like holding keys I don’t use. <strong>Want me to disconnect my own AWS access?</strong>' }
+    ], choice: {
+      a: { label: 'Yes — disconnect AWS', next: 'awsoff',
+           reply: { from: 'you', ts: '10:30 AM', html: 'Yes — <strong>disconnect it</strong>. Honestly, the fact that you offered… 🙌' } },
+      b: { label: 'Keep it connected, just in case', next: 'awskeep',
+           reply: { from: 'you', ts: '10:30 AM', html: 'Keep it connected for now — just in case.' } }
+    }},
+    awsoff: { thread: 't3', label: '20A · Access revoked, live', next: 'payoff', msgs: [
+      { from: 'kite', ts: '10:30 AM', html: 'Done — and I want you to <strong>watch me do it</strong>, because this button is the whole point:', card: CARD_AWSOFF },
+      { from: 'kite', ts: '10:31 AM', html: 'That’s how leaving works too, by the way — same button, any service, any time. <strong>Including me.</strong> 🤝', reacts: ['🤯 3', '🙌 4'] }
+    ]},
+    awskeep: { thread: 't3', label: '20B · Your keys, your call', next: 'payoff', msgs: [
+      { from: 'kite', ts: '10:30 AM', html: 'Kept — and that’s always your call, never mine. Whenever you’re ready, it’s the <strong>Disconnect</strong> button on your Integrations page, one click, done. I’ll never make leaving hard. 🤝' }
+    ]},
+    payoff: { thread: 't3', label: '21 · Hands-off from here', next: 'perf', msgs: [
+      { from: 'kite', ts: '10:32 AM', html: 'While I work, I’ll also quietly tidy three little things I spotted:', card: CARD_PATTERNS },
+      { from: 'kite', ts: '10:33 AM', html: 'And that’s the whole setup 🎉 From here on: <strong>you ask in plain English, I do the website things</strong> — and every connection keeps its Disconnect button right where you can see it. Welcome to hands-off websites. 🪁', reacts: ['🔥 4', '🙌 3', '🪁 2'] }
     ]},
 
-    perf: { thread: 't4', label: '21 · Check my URL', next: 'report', msgs: [
+    perf: { thread: 't4', label: '22 · Check my URL', next: 'report', msgs: [
       { from: 'kite', ts: '10:46 AM', html: 'Ooh, fun one 🤩 Give me a minute with <span class="lnk">https://appsmith.com</span> — I’m checking how fast it feels, how easily Google finds you, and how convincing the pages are…', card: CARD_PERF }
     ]},
-    report: { thread: 't4', label: '22 · Your live dashboard URL', next: 'mkideas', msgs: [
+    report: { thread: 't4', label: '23 · Your live dashboard URL', next: 'mkideas', msgs: [
       { from: 'kite', ts: '10:48 AM', html: 'And here’s the part I’m most excited to give you: <strong>your own dashboard URL</strong>. It re-checks all of this every morning — no more wondering:', card: CARD_URL }
     ]},
-    mkideas: { thread: 't4', label: '23 · Pick a focus', msgs: [
+    mkideas: { thread: 't4', label: '24 · Pick a focus', msgs: [
       { from: 'kite', ts: '10:49 AM', html: 'Now the ideas — and here the road forks. <strong>Which matters more to you right now?</strong>' }
     ], choice: {
       a: { label: 'More visitors — help people find us', next: 'seo',
@@ -1170,28 +1206,28 @@
       b: { label: 'More customers — convince who’s already here', next: 'conv',
            reply: { from: 'you', ts: '10:50 AM', html: 'More <strong>customers</strong> — traffic is okay, conversions are meh.' } }
     }},
-    seo: { thread: 't4', label: '24A · Get-found ideas + URLs', next: 'parallel', msgs: [
+    seo: { thread: 't4', label: '25A · Get-found ideas + URLs', next: 'parallel', msgs: [
       { from: 'kite', ts: '10:51 AM', html: 'Great choice. Three ideas to get you found — and <strong>each one has a preview URL you can click right now</strong>:', card: CARD_IDEAS_SEO }
     ]},
-    conv: { thread: 't4', label: '24B · Convincing ideas + URLs', next: 'parallel', msgs: [
+    conv: { thread: 't4', label: '25B · Convincing ideas + URLs', next: 'parallel', msgs: [
       { from: 'kite', ts: '10:51 AM', html: 'Great choice. Three ideas to turn visitors into customers — and <strong>each one has a preview URL you can click right now</strong>:', card: CARD_IDEAS_CONV }
     ]},
-    parallel: { thread: 't4', label: '25 · Built in parallel', next: 'week', msgs: [
+    parallel: { thread: 't4', label: '26 · Built in parallel', next: 'week', msgs: [
       { from: 'kite', ts: '10:52 AM', html: '…and one more thing 😄 <strong>While we were chatting, I was building in parallel.</strong> These improvements are already live as previews — real URLs, open them on your phone:', card: CARD_PREVIEWS },
       { from: 'kite', ts: '10:53 AM', html: 'That’s the loop from now on: <strong>you dream it, I build it, you click a URL to see it.</strong> 🪁', reacts: ['🤯 4', '🔥 3'] }
     ]},
 
-    week: { thread: 't5', label: '26 · Monday — a 30-second edit', next: 'incident', msgs: [
+    week: { thread: 't5', label: '27 · Monday — a 30-second edit', next: 'incident', msgs: [
       { from: 'you', ts: 'Mon 9:12 AM', html: 'Can we change the homepage headline to <strong>“Build websites by chatting”</strong>?' },
       { from: 'kite', ts: 'Mon 9:13 AM', html: 'Done — and nothing is public until you bless it:', card: CARD_EDIT },
       { from: 'you', ts: 'Mon 9:14 AM', html: 'ship it 🚀' },
       { from: 'kite', ts: 'Mon 9:14 AM', html: 'Live ✅ <span class="lnk">https://appsmith.com</span> — total time: 2 minutes, including you.' }
     ]},
-    incident: { thread: 't5', label: '27 · Tuesday, 2 AM — while you slept', next: 'spike', msgs: [
+    incident: { thread: 't5', label: '28 · Tuesday, 2 AM — while you slept', next: 'spike', msgs: [
       { from: 'kite', ts: 'Tue 2:14 AM', html: '🚨→✅ Heads-up, <strong>no action needed</strong>: docs went down at 2:11 AM (an expired security certificate). I renewed it and had everything back in <strong>3 minutes</strong>. You were asleep. Your visitors barely noticed:', card: CARD_INCIDENT },
       { from: 'you', ts: 'Tue 8:05 AM', html: 'Wait… that happened at <strong>2 AM</strong>?? 😳 Amazing.' }
     ]},
-    spike: { thread: 't5', label: '28 · Wednesday — “why the spike?”', msgs: [
+    spike: { thread: 't5', label: '29 · Wednesday — “why the spike?”', msgs: [
       { from: 'you', ts: 'Wed 11:40 AM', html: 'Traffic just <strong>tripled</strong> since this morning?! Is something broken?' },
       { from: 'kite', ts: 'Wed 11:41 AM', html: 'The opposite of broken 🎉 Your blog post hit the <strong>Hacker News front page</strong>: <span class="lnk">news.ycombinator.com/item?id=41372…</span> — I auto-scaled the servers, speed stayed green the whole time, and <strong>214 people joined the newsletter</strong>. Want me to add a “welcome, HN readers” banner? Takes me a minute.' }
     ], choice: {
@@ -1200,18 +1236,18 @@
       b: { label: 'No — keep it clean', next: 'bannerN',
            reply: { from: 'you', ts: 'Wed 11:43 AM', html: 'Nah — keep it clean. Let the post speak for itself.' } }
     }},
-    bannerY: { thread: 't5', label: '29A · Banner up', next: 'launch', msgs: [
+    bannerY: { thread: 't5', label: '30A · Banner up', next: 'launch', msgs: [
       { from: 'kite', ts: 'Wed 11:44 AM', html: 'Banner’s live — with a special welcome and your best posts underneath: <span class="urlchip"><span class="ld"></span>appsmith.com</span> · I’ll take it down automatically when the wave passes. 🌊' }
     ]},
-    bannerN: { thread: 't5', label: '29B · Clean it stays', next: 'launch', msgs: [
+    bannerN: { thread: 't5', label: '30B · Clean it stays', next: 'launch', msgs: [
       { from: 'kite', ts: 'Wed 11:44 AM', html: 'Respect — clean it stays 🧘 I’ll just quietly keep the servers scaled until the wave passes.' }
     ]},
-    launch: { thread: 't5', label: '30 · Thursday — the launch ask', next: 'weekreport', msgs: [
+    launch: { thread: 't5', label: '31 · Thursday — the launch ask', next: 'weekreport', msgs: [
       { from: 'you', ts: 'Thu 4:30 PM', html: 'Big one: we want a <strong>summer sale</strong> to start Friday. Is that… possible?' },
       { from: 'kite', ts: 'Thu 4:36 PM', html: 'Very possible — I prepared the whole kit while you finished your coffee ☕', card: CARD_LAUNCH },
       { from: 'you', ts: 'Thu 4:40 PM', html: '<strong>go</strong> 🎉' }
     ]},
-    weekreport: { thread: 't5', label: '31 · Friday — your week, one card', msgs: [
+    weekreport: { thread: 't5', label: '32 · Friday — your week, one card', msgs: [
       { from: 'kite', ts: 'Fri 5:00 PM', html: 'Sale is live and selling 🛍️ And since it’s Friday — here’s your first <strong>weekly report card</strong>:', card: CARD_WEEK },
       { from: 'kite', ts: 'Fri 5:01 PM', html: 'One week in: you never opened a terminal, touched a server, or read a config file. <strong>That’s the product.</strong> Same time next Friday 📬 🪁', reacts: ['🏆 5', '🔥 4', '🪁 3'] }
     ]}
@@ -1418,10 +1454,12 @@
     { k: 'slack', i: '<span class="si sl">S</span>', n: 'Slack', d: 'Connect the Kite bot to chat with Kite and get updates in Slack.' },
     { k: 'notion', i: '<span class="si nt">N</span>', n: 'Notion', d: 'The all-in-one workspace for you and your team.' }
   ];
-  function integrationsHTML(hl, connected) {
+  function integrationsHTML(hl, connected, opts) {
+    opts = opts || {};
     var rows = INTEG.map(function (r) {
-      var btn = connected.indexOf(r.k) > -1
-        ? '<span class="kpbtn ok">✓ Connected</span>'
+      var isConn = connected.indexOf(r.k) > -1;
+      var btn = isConn
+        ? '<span class="kpbtn ok">✓ Connected</span><span class="kpbtn dis' + (opts.dismode ? ' glow' : '') + '">Disconnect</span>'
         : '<span class="kpbtn">Connect</span>';
       return '<div class="kprow' + (r.k === hl ? ' hl' : '') + '">' + r.i +
         '<span class="desc"><b>' + r.n + '</b><span>' + r.d + '</span></span>' + btn + '</div>';
@@ -1433,14 +1471,19 @@
           '<div class="kpnav"><div>Your websites</div><div>Tasks</div><div>Workflows</div><div>Skills</div><div>Agents</div><div>Billing</div><div class="on">Integrations</div><div>Knowledge</div></div>' +
         '</div>' +
         '<div class="kpmain"><h3>Integrations</h3><div class="kpsub">Manage your third-party connections.</div>' +
+          (opts.toast ? '<div class="kptoast">' + opts.toast + '</div>' : '') +
           '<div class="kptabs"><span class="on">App integrations</span><span>MCP servers</span></div>' +
           '<div class="kpsearch">Search integrations…</div>' + rows +
         '</div>' +
       '</div>';
   }
   function pressIntegRow() {
-    var b = dynwin.querySelector('.kprow.hl .kpbtn');
+    var b = dynwin.querySelector('.kprow.hl .kpbtn:not(.dis):not(.ok)');
     if (b) { b.classList.add('press'); b.textContent = 'Connecting…'; }
+  }
+  function pressDisconnRow() {
+    var b = dynwin.querySelector('.kprow.hl .kpbtn.dis');
+    if (b) { b.classList.add('press'); b.textContent = 'Disconnecting…'; }
   }
 
   /* ================= card animations ================= */
@@ -1543,6 +1586,24 @@
       later(function () { dynOff(); anims--; updateBar(); scrollDown(); }, 1700 + seq.length * 3600);
     });
 
+    root.querySelectorAll('[data-anim="offswitch"]').forEach(function () {
+      anims++; updateBar();
+      later(function () { dynShow(integrationsHTML(null, ['slack', 'github'], { dismode: true }), true); }, 700);
+      later(function () { dynOff(); anims--; updateBar(); scrollDown(); }, 4200);
+    });
+
+    root.querySelectorAll('[data-anim="awsoff"]').forEach(function (c) {
+      var all = ['slack', 'github', 'vercel', 'aws', 'resend'];
+      anims++; updateBar();
+      later(function () { dynShow(integrationsHTML('aws', all), true); }, 600);
+      later(function () { pressDisconnRow(); }, 1800);
+      later(function () {
+        dynShow(integrationsHTML('aws', all.filter(function (k) { return k !== 'aws'; }),
+          { toast: '✓ AWS disconnected — Kite’s access has been revoked' }), true);
+      }, 2800);
+      later(function () { dynOff(); c.setAttribute('data-state', 'done'); anims--; updateBar(); scrollDown(); }, 4400);
+    });
+
     root.querySelectorAll('[data-anim="vault"]').forEach(function (c) {
       var rows = c.querySelectorAll('.vrow');
       anims++; updateBar();
@@ -1625,7 +1686,8 @@
     d.id = 'choice-' + id;
     d.innerHTML =
       '<div class="chx a' + (decided === 'a' ? ' sel' : '') + '" data-node="' + id + '" data-opt="a"><span class="ol">A</span><span>' + ch.a.label + '</span></div>' +
-      '<div class="chx b' + (decided === 'b' ? ' sel' : '') + '" data-node="' + id + '" data-opt="b"><span class="ol">B</span><span>' + ch.b.label + '</span></div>';
+      '<div class="chx b' + (decided === 'b' ? ' sel' : '') + '" data-node="' + id + '" data-opt="b"><span class="ol">B</span><span>' + ch.b.label + '</span></div>' +
+      '<div class="chint">your move — pick one · replay ↺ later to walk the other path</div>';
     if (decided) d.style.animation = 'none';
     return d;
   }
@@ -1739,11 +1801,14 @@
 
   function nextAfter(id) {
     var n = NODES[id];
+    var nx;
     if (n.choice) {
       var o = choices[id];
-      return o ? n.choice[o].next : null;
+      nx = o ? n.choice[o].next : null;
+    } else {
+      nx = n.next || null;
     }
-    return n.next || null;
+    return typeof nx === 'function' ? nx(choices) : nx;
   }
 
   function updateBar() {
@@ -1816,6 +1881,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+    if (e.key === 'Escape' && anims === 0 && dynover.classList.contains('on')) dynOff();
   });
 
   rebuildAll();
