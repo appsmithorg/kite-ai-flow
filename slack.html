@@ -177,9 +177,21 @@
   .bookbar span { display: inline-flex; align-items: center; gap: 6px; }
 
   .msgs { flex: 1; overflow-y: auto; padding: 18px 20px 12px; min-height: 0; }
+  .msgs::-webkit-scrollbar { width: 8px; }
+  .msgs::-webkit-scrollbar-track { background: transparent; }
+  .msgs::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 4px; }
+  .msgs::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.35); }
+  .sidebar::-webkit-scrollbar { width: 8px; }
+  .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 4px; }
   .daybreak { display: flex; align-items: center; gap: 12px; margin: 2px 0 16px; }
   .daybreak::before, .daybreak::after { content: ""; flex: 1; height: 1px; background: #e6e6e4; }
   .daybreak span { font-size: 12px; font-weight: 700; color: var(--text-2); border: 1px solid #e6e6e4; border-radius: 999px; padding: 3px 12px; background: #fff; }
+  .daybreak.small { margin: 10px 0 8px; }
+  .daybreak.small span { font-size: 11px; padding: 2px 10px; }
+  .sysline { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); padding: 0 6px 12px; }
+  .sysline .mini { width: 20px; height: 20px; border-radius: 5px; background: linear-gradient(150deg, #ff7a47, var(--kite)); display: inline-grid; place-items: center; flex: none; }
+  .sysline .mini svg { width: 10px; height: 10px; color: #fff; }
+  .sysline b { color: var(--text-2); font-weight: 700; }
 
   /* Thread affordances in the channel */
   .threadbar { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 5px 9px; border: 1px solid transparent; border-radius: 8px; cursor: default; transition: border-color .15s ease, background .15s ease; }
@@ -232,13 +244,30 @@
   .msg .reacts { display: flex; gap: 6px; margin-top: 6px; }
   .msg .react { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; background: var(--blue-soft); border: 1px solid var(--blue-line); color: var(--blue); border-radius: 999px; padding: 2px 9px; font-weight: 600; }
 
-  /* Typing indicator */
-  .typing { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 5px 6px; }
-  .typing .bub { display: inline-flex; align-items: center; gap: 4px; background: #f1f1ef; border: 1px solid #e6e6e4; border-radius: 12px; padding: 10px 14px; width: fit-content; }
-  .typing .bub i { width: 7px; height: 7px; border-radius: 50%; background: #a3a39f; animation: tdot 1.1s ease-in-out infinite; }
-  .typing .bub i:nth-child(2) { animation-delay: 0.15s; }
-  .typing .bub i:nth-child(3) { animation-delay: 0.3s; }
-  @keyframes tdot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+  /* Typing indicator — Slack shows it as a line by the composer */
+  @keyframes tdot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-3px); opacity: 1; } }
+  .typingline { display: none; align-items: center; gap: 3px; font-size: 11.5px; color: var(--muted); padding: 0 4px 5px; }
+  .typingline.on { display: flex; }
+  .typingline i { width: 4px; height: 4px; border-radius: 50%; background: #a3a39f; animation: tdot 1.1s ease-in-out infinite; }
+  .typingline i:nth-child(2) { animation-delay: 0.15s; }
+  .typingline i:nth-child(3) { animation-delay: 0.3s; }
+  .typingline em { font-style: normal; margin-left: 5px; }
+  .typingline em b { font-weight: 700; color: var(--text-2); }
+
+  /* Grouped (compact) consecutive messages, like real Slack */
+  .msg.compact { margin-bottom: 2px; padding-top: 2px; padding-bottom: 2px; }
+  .msg.compact .avsp { width: 38px; position: relative; }
+  .msg.compact .hts { position: absolute; top: 4px; left: 0; font-size: 9px; color: var(--muted); opacity: 0; white-space: nowrap; }
+  .msg.compact:hover .hts { opacity: 1; }
+
+  /* Composer states — grey send until there's text, like Slack */
+  .ctext.filled { color: #1d1c1d; }
+  .ctext.filled::after { content: "▍"; color: var(--slack-hi); animation: pulse 1s ease-in-out infinite; font-weight: 400; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  /* Reactions pop in */
+  .react { animation: rpop .25s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+  @keyframes rpop { from { transform: scale(0.5); opacity: 0; } }
 
   /* Attachment cards inside messages */
   .card { margin-top: 8px; border: 1px solid #e2e2e0; border-left: 4px solid var(--kite); border-radius: 10px; padding: 12px 14px; background: #fff; box-shadow: var(--shadow-sm); max-width: 520px; }
@@ -328,12 +357,11 @@
   .msg.selp:hover { background: #e6f1fa; }
   .threadhead .ttl { color: var(--slack-hi); font-weight: 700; }
 
-  /* Option A / Option B choice chips */
-  .choice { display: flex; flex-direction: column; gap: 8px; margin: 8px 6px 10px 54px; max-width: 430px; animation: msgin .32s cubic-bezier(0.2,0.8,0.2,1); }
-  .chx { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--blue-line); background: var(--blue-soft); color: var(--ink); border-radius: 10px; padding: 10px 13px; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease, border-color .2s ease, background .2s ease; }
-  .chx:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
-  .chx .ol { width: 22px; height: 22px; border-radius: 6px; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800; flex: none; }
-  .chx.b { border-color: var(--gold-line); background: var(--gold-soft); }
+  /* Option A / Option B — styled like Slack Block Kit buttons */
+  .choice { display: flex; flex-direction: column; gap: 7px; margin: 8px 6px 10px 54px; max-width: 430px; animation: msgin .32s cubic-bezier(0.2,0.8,0.2,1); }
+  .chx { display: flex; align-items: center; gap: 10px; border: 1px solid #c9c9c7; background: #fff; color: #1d1c1d; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease, border-color .2s ease, background .2s ease; }
+  .chx:hover { background: #f8f8f7; border-color: #a8a8a5; box-shadow: var(--shadow-sm); }
+  .chx .ol { width: 21px; height: 21px; border-radius: 5px; background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 800; flex: none; }
   .chx.b .ol { background: var(--gold-bright); }
   .choice.decided .chx { cursor: default; }
   .choice.decided .chx:hover { transform: none; box-shadow: none; }
@@ -423,8 +451,9 @@
   .actrow span { padding: 4px 7px; border-radius: 5px; color: #616061; font-size: 13px; user-select: none; }
   .actrow span:hover { background: #f2f2f0; }
   .actrow .plus { border: 1px solid #dcdcda; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; padding: 0; font-size: 14px; }
-  .actrow .sendbtn { margin-left: auto; background: #007a5a; color: #fff; border-radius: 5px; padding: 3px 12px; font-size: 12px; }
-  .actrow .sendbtn:hover { background: #007a5a; }
+  .actrow .sendbtn { margin-left: auto; background: #e8e8e6; color: #9a9a97; border-radius: 5px; padding: 3px 12px; font-size: 12px; transition: background .2s ease, color .2s ease; }
+  .actrow .sendbtn:hover { background: #e8e8e6; }
+  .actrow .sendbtn.live { background: #007a5a; color: #fff; }
   .composer .hint { font-size: 10.5px; color: var(--faint); margin-top: 6px; text-align: right; font-family: 'JetBrains Mono', monospace; }
 
   /* ============ GitHub redirect popup ============ */
@@ -695,7 +724,7 @@
         <div class="ch"><span class="h">#</span> general</div>
         <div class="ch"><span class="h">#</span> engineering</div>
         <div class="ch"><span class="h">#</span> deploys</div>
-        <div class="ch active"><span class="h">#</span> website-with-kite <span class="badge">1</span></div>
+        <div class="ch active"><span class="h">#</span> website-with-kite <span class="badge" id="chanbadge">1</span></div>
         <div class="ch"><span class="h">#</span> random</div>
         <div class="ch" style="opacity:.6;"><span class="h">＋</span> Add channels</div>
         <div class="sect" style="margin-top:8px;"><span class="car">▾</span> Direct messages</div>
@@ -744,9 +773,10 @@
         <div class="msgs" id="msgs"></div>
 
         <div class="composer">
+          <div class="typingline" id="typingline"><i></i><i></i><i></i><em><b>Kite AI</b> is typing…</em></div>
           <div class="cbox">
-            <div class="ctext">Reply…</div>
-            <div class="actrow"><span class="plus">＋</span><span>Aa</span><span>😊</span><span>@</span><span>🎤</span><span class="sendbtn">➤</span></div>
+            <div class="ctext" id="threadinput">Reply…</div>
+            <div class="actrow"><span class="plus">＋</span><span>Aa</span><span>😊</span><span>@</span><span>🎤</span><span class="sendbtn" id="threadsend">➤</span></div>
           </div>
           <div class="also"><span class="cb"></span> Also send to #website-with-kite</div>
           <div class="hint">demo playback — use the ‹ › controls to advance</div>
@@ -826,9 +856,20 @@
   function byId(id) { return document.getElementById(id); }
 
   /* ---- message factory ---- */
-  function msgEl(m) {
+  function msgEl(m, compact) {
     var el = document.createElement('div');
-    el.className = 'msg';
+    el.className = 'msg' + (compact ? ' compact' : '');
+    el.dataset.sender = m.from;
+    var bodyInner =
+      '<div class="txt">' + m.html + '</div>' +
+      (m.card || '') +
+      (m.reacts ? '<div class="reacts">' + m.reacts.map(function (r) { return '<span class="react">' + r + '</span>'; }).join('') + '</div>' : '');
+    if (compact) {
+      el.innerHTML = HOVER_ACTS +
+        '<div class="avsp"><span class="hts">' + m.ts.replace(/\s?(AM|PM)$/, '') + '</span></div>' +
+        '<div class="body">' + bodyInner + '</div>';
+      return el;
+    }
     var av = m.from === 'kite'
       ? '<div class="av kite">' + KITE_AV + '</div>'
       : '<div class="av you">S</div>';
@@ -838,10 +879,26 @@
     el.innerHTML = HOVER_ACTS + av +
       '<div class="body">' +
         '<div class="who">' + who + '<span class="ts">' + m.ts + '</span></div>' +
-        '<div class="txt">' + m.html + '</div>' +
-        (m.card || '') +
-        (m.reacts ? '<div class="reacts">' + m.reacts.map(function (r) { return '<span class="react">' + r + '</span>'; }).join('') + '</div>' : '') +
+        bodyInner +
       '</div>';
+    return el;
+  }
+
+  /* append a reply with Slack semantics: day dividers + grouping of
+     consecutive messages from the same sender */
+  function appendRendered(container, m, settled) {
+    if (m.day) {
+      var db = document.createElement('div');
+      db.className = 'daybreak small';
+      db.innerHTML = '<span>' + m.day + '</span>';
+      if (settled) db.style.animation = 'none';
+      container.appendChild(db);
+    }
+    var last = container.lastElementChild;
+    var compact = !m.day && last && last.classList && last.classList.contains('msg') && last.dataset.sender === m.from;
+    var el = msgEl(m, compact);
+    if (settled) settleEl(el);
+    container.appendChild(el);
     return el;
   }
 
@@ -925,6 +982,18 @@
       '<p class="cd" style="margin:8px 0 0;">Every one of these gets a <strong style="color:var(--red);">Disconnect</strong> button on your Integrations page — leaving is always one click.</p>' +
     '</div>';
 
+  var CARD_MESS =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico" style="background:var(--amber-soft);border:1px solid var(--amber-line);">🩺</span><span class="ct">The honest health report</span><span class="cs">grade today: D+ · very fixable</span></div>' +
+      '<div class="patts">' +
+        '<div class="patt"><span class="pn">01</span><span><b>Three frameworks for three sites</b> — Next.js, an abandoned Gatsby setup, and a 2016-era jQuery blog. Three of everything to maintain 😵</span></div>' +
+        '<div class="patt"><span class="pn">02</span><span><b>214 code errors</b> — none fatal, all sloppy. They make every change slower and riskier than it should be.</span></div>' +
+        '<div class="patt"><span class="pn">03</span><span><b>Two half-finished migrations</b> — someone started modernising twice… and stopped midway both times.</span></div>' +
+        '<div class="patt"><span class="pn">04</span><span><b>41% duplicated code</b> — the same button built five different ways.</span></div>' +
+      '</div>' +
+      '<p class="cd" style="margin:0;"><strong>None of this is your fault, and none of it needs your attention.</strong> It’s what happens to every website that grows over years. I clean as I go — a little every week, a preview URL before anything ships, and the grade climbs to an A.</p>' +
+    '</div>';
+
   var CARD_VAULT =
     '<div class="card vault" data-anim="vault">' +
       '<div class="chead"><span class="cico lock">🔑</span><span class="ct">Three secret keys → the secret manager</span><span class="cs">kite.ai · app-details/…/secrets</span></div>' +
@@ -932,6 +1001,12 @@
       '<div class="vrow"><span class="key">DATABASE_URL</span><span class="use">lib/db.ts:12</span><span class="vst need">MISSING</span><span class="vst ok">IN VAULT</span><span class="val">••••••••••</span></div>' +
       '<div class="vrow"><span class="key">STRIPE_SECRET_KEY</span><span class="use">api/checkout/route.ts:7</span><span class="vst need">MISSING</span><span class="vst ok">IN VAULT</span><span class="val">••••••••••</span></div>' +
       '<div class="vrow"><span class="key">RESEND_API_KEY</span><span class="use">emails/send.ts:4</span><span class="vst need">MISSING</span><span class="vst ok">IN VAULT</span><span class="val">••••••••••</span></div>' +
+      '<div class="patts" style="margin:9px 0 0;">' +
+        '<div class="patt"><span class="pn" style="color:var(--green);">✓</span><span><b>Sealed</b> — encrypted so <b>even I can’t read the values</b>; I only hand them to your own services.</span></div>' +
+        '<div class="patt"><span class="pn" style="color:var(--green);">✓</span><span><b>Auto-rotation</b> — every 90 days I swap keys for fresh ones, everywhere at once.</span></div>' +
+        '<div class="patt"><span class="pn" style="color:var(--green);">✓</span><span><b>Leak watch</b> — if a key ever shows up in a public breach, you hear about it here first.</span></div>' +
+      '</div>' +
+      '<p class="cd" style="margin:8px 0 0;">And every single read is logged: <span class="urlchip"><span class="ld"></span>kite.ai/appsmith/vault/audit</span></p>' +
     '</div>';
 
   var CARD_OFFSWITCH =
@@ -969,10 +1044,23 @@
 
   var CARD_CF =
     '<div class="card">' +
-      '<div class="chead"><span class="cico" style="background:#fff3e6;border:1px solid #f3c091;">🛡</span><span class="ct">Cloudflare — the optional shield</span><span class="cs">in front of all 3 sites</span></div>' +
-      '<div class="svcrow"><span class="si cf">⚡</span><span><b>Faster everywhere</b> — pages load quicker on every continent</span></div>' +
-      '<div class="svcrow"><span class="si cf">🛡</span><span><b>Safer</b> — blocks attacks and bad bots before they reach you</span></div>' +
-      '<div class="svcrow"><span class="si cf">💸</span><span><b>Free to try</b> — the free tier covers everything we need</span></div>' +
+      '<div class="chead"><span class="cico" style="background:#fff3e6;border:1px solid #f3c091;">☁️</span><span class="ct">Deploy to Cloudflare — for speed and ease</span><span class="cs">optional · free tier</span></div>' +
+      '<div class="svcrow"><span class="si cf">⚡</span><span><b>Speed</b> — your pages live in 300+ cities; every visitor gets the closest copy</span></div>' +
+      '<div class="svcrow"><span class="si cf">🧘</span><span><b>Ease</b> — deploys take seconds, and there are zero servers to think about</span></div>' +
+      '<div class="svcrow"><span class="si cf">🛡</span><span><b>Shield included</b> — attacks and bad bots are blocked before they reach you</span></div>' +
+      '<div class="svcrow"><span class="si cf">💸</span><span><b>Free</b> — the free tier covers all three sites</span></div>' +
+    '</div>';
+
+  var CARD_CF_LIVE =
+    '<div class="card">' +
+      '<div class="chead"><span class="cico" style="background:#fff3e6;border:1px solid #f3c091;">☁️</span><span class="ct">What your visitors will feel</span><span class="cs">measured from real cities</span></div>' +
+      '<div class="kv">' +
+        '<span class="k">Mumbai</span><span class="v">1.9s → <b style="color:var(--green);">0.4s</b></span>' +
+        '<span class="k">São Paulo</span><span class="v">2.3s → <b style="color:var(--green);">0.5s</b></span>' +
+        '<span class="k">London</span><span class="v">1.1s → <b style="color:var(--green);">0.3s</b></span>' +
+        '<span class="k">Sydney</span><span class="v">2.6s → <b style="color:var(--green);">0.5s</b></span>' +
+      '</div>' +
+      '<p class="cd" style="margin:10px 0 0;">Same address, nothing for you to do — the sites just get faster everywhere: <span class="urlchip"><span class="ld"></span>appsmith.com</span></p>' +
     '</div>';
 
   var CARD_PATTERNS =
@@ -1684,6 +1772,8 @@
     el.querySelector('.body').appendChild(bar);
     chanmsgs.appendChild(el);
     chanmsgs.scrollTop = chanmsgs.scrollHeight;
+    var badge = byId('chanbadge');
+    if (badge) badge.textContent = chanmsgs.querySelectorAll('.msg').length;
     refreshCounts(tid);
   }
 
@@ -1721,22 +1811,24 @@
       var n = NODES[id];
       if (n.thread !== tid) return;
       n.msgs.forEach(function (m) {
-        var el = msgEl(m); settleEl(el); msgs.appendChild(el);
+        appendRendered(msgs, m, true);
       });
       if (n.choice) {
         var dec = choices[id] || null;
         msgs.appendChild(choiceEl(id, dec));
-        if (dec) {
-          var rm = msgEl(n.choice[dec].reply); settleEl(rm); msgs.appendChild(rm);
-        }
+        if (dec) appendRendered(msgs, n.choice[dec].reply, true);
       }
     });
     refreshCounts(tid);
     msgs.scrollTop = msgs.scrollHeight;
   }
 
+  var CHAN_BASE =
+    '<div class="daybreak"><span>Today</span></div>' +
+    '<div class="sysline"><span class="mini">' + KITE_AV + '</span><span><b>Kite AI</b> was added to #website-with-kite by <b>Subhrashis</b></span></div>';
+
   function rebuildAll() {
-    clearTimers(); resetGh(); dynOff();
+    clearTimers(); resetGh(); dynOff(); resetComposer();
     busy = false; pending = null;
     counts = { t1: 0, t2: 0, t3: 0, t4: 0, t5: 0 };
     lastTs = { t1: '', t2: '', t3: '', t4: '', t5: '' };
@@ -1745,7 +1837,7 @@
       n.msgs.forEach(function (m) { counts[t]++; lastTs[t] = m.ts; });
       if (n.choice && choices[id]) { counts[t]++; lastTs[t] = n.choice[choices[id]].reply.ts; }
     });
-    chanmsgs.innerHTML = '<div class="daybreak"><span>Today</span></div>';
+    chanmsgs.innerHTML = CHAN_BASE;
     var seen = {}, orderT = [];
     history.forEach(function (id) {
       var t = NODES[id].thread;
@@ -1764,30 +1856,53 @@
 
   /* ================= playback ================= */
 
+  function resetComposer() {
+    var input = byId('threadinput'), send = byId('threadsend'), tl = byId('typingline');
+    if (input) { input.textContent = 'Reply…'; input.classList.remove('filled'); }
+    if (send) send.classList.remove('live');
+    if (tl) tl.classList.remove('on');
+  }
+
+  /* user replies get typed into the composer, then sent — like a real person */
+  function typeUser(m, done) {
+    var input = byId('threadinput'), send = byId('threadsend');
+    var tmp = document.createElement('div');
+    tmp.innerHTML = m.html;
+    var plain = tmp.textContent.replace(/\s+/g, ' ').trim();
+    var i = 0, step = Math.max(1, Math.ceil(plain.length / 22));
+    input.classList.add('filled');
+    input.textContent = '';
+    var iv = setInterval(function () {
+      i = Math.min(plain.length, i + step);
+      input.textContent = plain.slice(0, i);
+      if (i >= 3) send.classList.add('live');
+      if (i >= plain.length) {
+        clearInterval(iv);
+        timers.push(setTimeout(function () { resetComposer(); done(); }, 280));
+      }
+    }, 30);
+    timers.push(iv);
+  }
+
   function appendMessage(m, done) {
     var tid = activeThread;
-    if (m.from === 'kite') {
-      var t = document.createElement('div');
-      t.className = 'typing';
-      t.innerHTML = '<div style="width:38px;"></div><div><div class="bub"><i></i><i></i><i></i></div></div>';
-      msgs.appendChild(t);
-      scrollDown();
-      later(function () {
-        t.remove();
-        var el = msgEl(m);
-        msgs.appendChild(el);
-        runCardAnims(el);
-        bumpCount(tid, m.ts);
-        scrollDown();
-        done();
-      }, 750);
-    } else {
-      var el = msgEl(m);
-      msgs.appendChild(el);
+    var land = function () {
+      var el = appendRendered(msgs, m, false);
       runCardAnims(el);
       bumpCount(tid, m.ts);
       scrollDown();
       done();
+    };
+    if (m.from === 'kite') {
+      var tl = byId('typingline');
+      if (tl) tl.classList.add('on');
+      scrollDown();
+      later(function () {
+        if (tl) tl.classList.remove('on');
+        land();
+      }, 900);
+    } else {
+      typeUser(m, land);
     }
   }
 
