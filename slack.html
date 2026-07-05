@@ -612,6 +612,8 @@
   .navbtn:hover:not(:disabled) { background: var(--kite); border-color: var(--kite); transform: scale(1.06); }
   .navbtn:active:not(:disabled) { transform: scale(0.96); }
   .navbtn:disabled { opacity: 0.3; cursor: default; }
+  .navbtn.pulse { animation: startpulse 1.7s ease-in-out infinite; border-color: var(--kite); }
+  @keyframes startpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,80,31,0); } 50% { box-shadow: 0 0 0 7px rgba(232,80,31,0.35); } }
   .deckbar .prog { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 150px; }
   .deckbar .steplabel { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.85); white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
   .deckbar .ticks { display: flex; gap: 5px; }
@@ -663,7 +665,7 @@
   <div class="hero">
     <div class="eyebrow">An interactive walkthrough · you choose the path at every fork</div>
     <h1>The whole onboarding, <span class="purple">as Slack threads.</span><br><span class="light">Your choices, </span><span class="kite">option A or B.</span></h1>
-    <p class="dek">The Kite story for a <strong>non-technical website owner</strong>, told across <strong>five Slack threads</strong>: <em>Getting started</em> (no GitHub? Kite kindly creates one with you), <em>What powers your websites</em> (crawl, discover <strong>Vercel + AWS + Resend</strong>, real approval screens, the <strong>secret manager</strong>), <em>My honest review</em> (<strong>AWS → Vercel</strong>, optional <strong>Cloudflare</strong>), <em>Marketing &amp; performance</em> (drop a URL → get scores, a <strong>live dashboard URL</strong>, and idea previews built in parallel), and <em>A week with Kite</em> (30-second edits, a 2 AM incident fixed while you slept, a traffic spike explained, a Friday sale launched). At every fork you pick <strong>Option A or Option B</strong> in the chat — replay with <kbd>↺</kbd> to explore the other paths. Advance with <kbd>‹</kbd> <kbd>›</kbd> or <kbd>←</kbd> <kbd>→</kbd>.</p>
+    <p class="dek">The Kite story for a <strong>non-technical website owner</strong>, told across <strong>five Slack threads</strong>: <em>Getting started</em> (no GitHub? Kite kindly creates one with you), <em>What powers your websites</em> (crawl, discover <strong>Vercel + AWS + Resend</strong>, real approval screens, the <strong>secret manager</strong>), <em>My honest review</em> (<strong>AWS → Vercel</strong>, optional <strong>Cloudflare</strong>, and Kite <strong>revoking its own AWS access</strong> — disconnecting is as polished as connecting), <em>Marketing &amp; performance</em> (drop a URL → get scores, a <strong>live dashboard URL</strong>, and idea previews built in parallel), and <em>A week with Kite</em> (30-second edits, a 2 AM incident fixed while you slept, a traffic spike explained, a Friday sale launched). At every fork you pick <strong>Option A or Option B</strong> in the chat — replay with <kbd>↺</kbd> to explore the other paths. Advance with <kbd>‹</kbd> <kbd>›</kbd> or <kbd>←</kbd> <kbd>→</kbd>.</p>
   </div>
 
   <!-- ============ SLACK WINDOW ============ -->
@@ -912,6 +914,7 @@
       '<div class="accrow"><span class="si vc">▲</span><span><b>Vercel</b> — hosting &amp; deploys</span><span class="ast">WAITING</span></div>' +
       '<div class="accrow"><span class="si aws">AWS</span><span><b>AWS</b> — where docs lives today</span><span class="ast">WAITING</span></div>' +
       '<div class="accrow"><span class="si rs">✉</span><span><b>Resend</b> — your email sender</span><span class="ast">WAITING</span></div>' +
+      '<p class="cd" style="margin:8px 0 0;">Every one of these gets a <strong style="color:var(--red);">Disconnect</strong> button on your Integrations page — leaving is always one click.</p>' +
     '</div>';
 
   var CARD_VAULT =
@@ -1401,19 +1404,19 @@
       '<div class="ghtop vc"><span class="tico">▲</span> Vercel — Authorize Kite AI</div>',
       '<p class="ghq">Kite AI wants to access team <b>appsmith</b></p>' +
       '<div class="ghperm" style="border-top:none;padding-top:0;">• Deployments — create, promote, roll back<br>• Projects &amp; domains — manage settings<br>• Environment — read &amp; write</div>' +
-      '<button class="ghinstall" type="button">Allow</button>');
+      '<button class="ghinstall" type="button">Allow</button>', 'Revocable any time: Kite → Integrations → Disconnect · then back to Slack');
     if (svc === 'aws') return popShell(
       'signin.aws.amazon.com/authorize?client=kite-ai',
       '<div class="ghtop aws"><span class="tico" style="font-size:8px;">AWS</span> AWS — Create admin role</div>',
       '<p class="ghq">Kite AI requests an admin role in account <b>appsmith-prod (3482-…)</b></p>' +
       '<div class="ghperm" style="border-top:none;padding-top:0;">• Role: <b>KiteManagement</b> (AdministratorAccess)<br>• S3 · CloudFront · Lambda · Route 53<br>• CloudWatch — read logs &amp; alarms</div>' +
-      '<button class="ghinstall" type="button">Create role &amp; allow</button>');
+      '<button class="ghinstall" type="button">Create role &amp; allow</button>', 'Revocable any time: Kite → Integrations → Disconnect · then back to Slack');
     return popShell(
       'resend.com/oauth/authorize?client=kite-ai',
       '<div class="ghtop rs"><span class="tico">✉</span> Resend — Authorize Kite AI</div>',
       '<p class="ghq">Kite AI wants to manage email for <b>appsmith.com</b></p>' +
       '<div class="ghperm" style="border-top:none;padding-top:0;">• Send transactional email<br>• Manage domains &amp; DNS records<br>• Create &amp; rotate API keys</div>' +
-      '<button class="ghinstall" type="button">Allow access</button>');
+      '<button class="ghinstall" type="button">Allow access</button>', 'Revocable any time: Kite → Integrations → Disconnect · then back to Slack');
   }
 
   /* the real Kite secrets page (staging.kite.ai/app-details/…/secrets) */
@@ -1687,7 +1690,7 @@
     d.innerHTML =
       '<div class="chx a' + (decided === 'a' ? ' sel' : '') + '" data-node="' + id + '" data-opt="a"><span class="ol">A</span><span>' + ch.a.label + '</span></div>' +
       '<div class="chx b' + (decided === 'b' ? ' sel' : '') + '" data-node="' + id + '" data-opt="b"><span class="ol">B</span><span>' + ch.b.label + '</span></div>' +
-      '<div class="chint">your move — pick one · replay ↺ later to walk the other path</div>';
+      '<div class="chint">your move — click one, or press A / B · replay ↺ later to walk the other path</div>';
     if (decided) d.style.animation = 'none';
     return d;
   }
@@ -1817,6 +1820,7 @@
     var nextId = history.length === 0 ? 'hello' : (pending ? null : nextAfter(last));
     prevBtn.disabled = locked || history.length === 0;
     nextBtn.disabled = locked || !nextId;
+    nextBtn.classList.toggle('pulse', history.length === 0 && !locked);
     stepLabel.textContent = pending
       ? 'Your move — choose A or B ↑'
       : history.length === 0
@@ -1861,18 +1865,24 @@
 
   /* ================= events ================= */
 
-  msgs.addEventListener('click', function (e) {
-    var chip = e.target.closest('.chx');
-    if (!chip) return;
-    var id = chip.getAttribute('data-node'), opt = chip.getAttribute('data-opt');
+  function decide(id, opt) {
     if (pending !== id || busy || anims > 0) return;
     choices[id] = opt;
     pending = null;
     var box = byId('choice-' + id);
-    box.classList.add('decided');
-    chip.classList.add('sel');
+    if (box) {
+      box.classList.add('decided');
+      var chip = box.querySelector('.chx.' + opt);
+      if (chip) chip.classList.add('sel');
+    }
     busy = true; updateBar();
     appendMessage(NODES[id].choice[opt].reply, function () { busy = false; updateBar(); });
+  }
+
+  msgs.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chx');
+    if (!chip) return;
+    decide(chip.getAttribute('data-node'), chip.getAttribute('data-opt'));
   });
 
   nextBtn.addEventListener('click', goNext);
@@ -1882,6 +1892,8 @@
     if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
     if (e.key === 'Escape' && anims === 0 && dynover.classList.contains('on')) dynOff();
+    if (pending && (e.key === 'a' || e.key === 'A')) decide(pending, 'a');
+    if (pending && (e.key === 'b' || e.key === 'B')) decide(pending, 'b');
   });
 
   rebuildAll();
