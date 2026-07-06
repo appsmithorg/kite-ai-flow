@@ -727,12 +727,12 @@ after:   "push the pricing draft to github"  → agent: git push origin draft/pr
     <div class="con">
       <div class="c-t"><span class="ck">Availability</span>Single point of failure</div>
       <div class="c-d">One laptop per team means its death is a <strong>team-wide outage</strong>. v1 degrades gracefully; this doesn't — recovery speed is unproven.</div>
-      <div class="c-m">Volume reuse + git remotes as cold recovery. Must be designed and drilled before rollout (§09).</div>
+      <div class="c-m">Persisted disk + git remotes as cold recovery (§09). Must be designed and drilled before rollout (§10).</div>
     </div>
     <div class="con">
       <div class="c-t"><span class="ck">Cost</span>Always-on compute per team</div>
       <div class="c-d">A machine per team costs more than database rows. <strong>Idle teams keep a laptop powered on</strong> for nothing.</div>
-      <div class="c-m">Hibernate idle laptops, wake on first request. Plausible, unvalidated — needs a cost model.</div>
+      <div class="c-m">Pause idle laptops to a filesystem-only snapshot, wake on first request (§09). Still needs a cost model.</div>
     </div>
     <div class="con">
       <div class="c-t"><span class="ck">Latency</span>Reads become execs</div>
@@ -747,25 +747,70 @@ after:   "push the pricing draft to github"  → agent: git push origin draft/pr
     <div class="con">
       <div class="c-t"><span class="ck">Security</span>Bigger blast radius</div>
       <div class="c-d">An agent with a shell, repo write access and (today, undecided) <strong>secrets on the same laptop</strong>. One compromise reaches everything the team has.</div>
-      <div class="c-m">Per-team isolation, scoped GitHub tokens, secrets design resolved before any external team (§09).</div>
+      <div class="c-m">Per-team isolation, scoped GitHub tokens, secrets design resolved before any external team (§10).</div>
     </div>
   </div>
 
-  <!-- 09 · OPEN NOTES -->
-  <div class="sh"><span class="num">09</span><h2>Open — <em>explicitly not designed yet</em></h2></div>
+  <!-- 09 · HOW LAPTOPS SLEEP & WAKE -->
+  <div class="sh"><span class="num">09</span><h2>How laptops <em>sleep &amp; wake</em></h2></div>
+  <p class="lede">Two of the cons above are named but not mechanised: <strong>idle laptops cost compute</strong> (§08) and <strong>a dead laptop is a team outage</strong> (§08 → §10). E2B's <a href="https://e2b.dev/docs/sandbox/filesystem-only-snapshots" style="color:var(--blue);text-decoration:none;border-bottom:1px solid var(--blue-line);">filesystem-only snapshots</a> give the mechanism — and they fit this model almost by definition.</p>
+
+  <p>A sandbox can pause two ways. A <strong>full snapshot</strong> also freezes RAM and running processes so it resumes instantly. A <strong>filesystem-only snapshot</strong> (<code>pause({ keepMemory: false })</code>) keeps only the disk: the box <strong>reboots from disk</strong> on resume — files survive, processes don't. Because P1 already declares <strong>the filesystem the only truth</strong>, throwing RAM away costs us nothing: the dev server, agent runtime and shell are all reconstructible by rebooting and re-running. The mode whose only downside is "processes die" is <strong>free here</strong> — and it's cheaper to store and quicker to pause than a full memory snapshot.</p>
+
+  <div class="table">
+    <div class="t-row head"><div>Aspect</div><div>Full snapshot</div><div>Filesystem-only · what we use</div></div>
+    <div class="t-row"><div>Disk (the git repo &amp; drafts)</div><div class="old">Preserved</div><div class="new"><b>Preserved</b></div></div>
+    <div class="t-row"><div>RAM &amp; running processes</div><div class="old">Frozen &amp; restored</div><div class="new"><b>Discarded — reboots from disk</b></div></div>
+    <div class="t-row"><div>Resume</div><div class="old">Instant restore</div><div class="new">Reboot, reconnect, re-start services</div></div>
+    <div class="t-row"><div>Cost to pause / store</div><div class="old">~4s per GB RAM; stores the RAM</div><div class="new"><b>Cheaper — no RAM to store</b></div></div>
+    <div class="t-row"><div>Retention while paused</div><div class="old">Kept indefinitely — no TTL</div><div class="new"><b>Kept indefinitely</b> — disk waits for the next request</div></div>
+  </div>
+
+  <p class="lede" style="margin-top:22px">The lifecycle, end to end:</p>
+  <span class="mono-note">idle &gt; timeout   → onTimeout: pause(keepMemory:false)   # compute billing stops; disk persists
+first request     → DB pointer team→laptop → Sandbox.connect(id)
+                  → reboot from disk → re-start git/agent/dev-server → serve
+recovery          → replacement laptop boots the persisted disk; git remote is the real backstop</span>
+
+  <div class="prin" style="margin-top:26px">
+    <div class="p-card">
+      <div class="pn">✓</div>
+      <div>
+        <h3>Idle cost — the "hibernate idle laptops" mitigation, made real</h3>
+        <p>Set <code>lifecycle: { onTimeout: { action: 'pause', keepMemory: false } }</code>. An idle team's laptop pauses to disk after the timeout and <strong>stops billing compute</strong>; the disk is kept indefinitely. The cost model collapses from <strong>always-on compute per team</strong> to <strong>idle disk + a cold-start budget</strong>.</p>
+      </div>
+    </div>
+    <div class="p-card">
+      <div class="pn">!</div>
+      <div>
+        <h3>Cold start is now on the first read</h3>
+        <p>Resume is a <strong>reboot, not an instant restore</strong>, so the first request after idle pays boot + service-start on top of the exec. Mitigation: <strong>pre-warm on intent</strong> — <code>connect()</code> the laptop when the user opens the app, before they ask for the drafts list, so the reboot overlaps their attention. Boot-to-first-<code>git&nbsp;status</code> on a team-sized repo is a number the pilot must measure.</p>
+      </div>
+    </div>
+    <div class="p-card">
+      <div class="pn">!</div>
+      <div>
+        <h3>A snapshot is not a backup</h3>
+        <p>Pausing keeps the disk indefinitely, but it's still <strong>single-copy on E2B's infra</strong> — pause/resume, not a durable, multi-region backup. It cuts how often we cold-rebuild; it does <strong>not</strong> by itself answer §10. <strong>Git remotes remain the real recovery layer</strong>, and reboot-from-disk pushes secrets toward <strong>inject-at-boot</strong> (nothing in RAM survives), which is the cleaner answer to §10 anyway.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10 · OPEN NOTES -->
+  <div class="sh"><span class="num">10</span><h2>Open — <em>explicitly not designed yet</em></h2></div>
   <p class="lede">Two things this note deliberately does not answer. Both must be resolved before v2 is more than a direction.</p>
 
   <div class="notes">
     <div class="note">
       <div class="n-tag">⚠ Note · unresolved</div>
       <h4>The laptop dies — how do we resync fast?</h4>
-      <p>If the whole team's state lives on one machine, that machine's death is the whole team's outage. <strong>Not thought through yet.</strong></p>
-      <p class="cand">Reuse / reattach a <strong>persistent volume</strong> so a replacement laptop boots against the same disk; git remotes double as a cold-recovery source. Cold-start time, volume locking and partial-write corruption are all unexamined.</p>
+      <p>If the whole team's state lives on one machine, that machine's death is the whole team's outage. §09 covers the <em>planned</em> pause/wake path; <strong>unplanned death and hard recovery are still not drilled.</strong></p>
+      <p class="cand">A filesystem-only snapshot persists the disk (§09), but it's single-copy — so <strong>git remotes remain the real backstop</strong> if E2B loses the snapshot. Cold-start time, volume locking and partial-write corruption on reboot-from-disk are all still unexamined.</p>
     </div>
     <div class="note">
       <div class="n-tag">⚠ Note · unresolved</div>
       <h4>Managing secrets</h4>
-      <p>v1 keeps secrets in the vault, in the database. If nothing is baked in the DB and the laptop is the truth, <strong>where do env vars and credentials live</strong> — on the laptop's disk (then they die and leak with it), injected at boot from a vault we still run, or something else?</p>
+      <p>v1 keeps secrets in the vault, in the database. If nothing is baked in the DB and the laptop is the truth, <strong>where do env vars and credentials live</strong> — on the laptop's disk (then they die and leak with it), injected at boot from a vault we still run, or something else? Reboot-from-disk (§09) tilts this toward <strong>inject-at-boot</strong>, since nothing in RAM survives a wake anyway.</p>
       <p>Also unanswered: keeping secrets <strong>out of git</strong> in a world where the agent freely commits, and scoping them per-draft vs per-team.</p>
     </div>
   </div>
@@ -773,15 +818,15 @@ after:   "push the pricing draft to github"  → agent: git push origin draft/pr
   <div class="ask">
     <div class="a-k">For the CTO &amp; the team · the ask</div>
     <h3>Agree the direction. Prove it small.</h3>
-    <p class="a-lede">The bet is a single inversion: <strong>stop mirroring the world into our database and start pointing the UI at the world.</strong> One team, one laptop, git as the state model, prompts as the operation model. Everything we delete — sync endpoints, draft tables, consistency code — is bought with the risks in §08 and the two unknowns in §09. I'm not asking to rewrite the product; I'm asking to run the experiment that tells us whether we can.</p>
+    <p class="a-lede">The bet is a single inversion: <strong>stop mirroring the world into our database and start pointing the UI at the world.</strong> One team, one laptop, git as the state model, prompts as the operation model. Everything we delete — sync endpoints, draft tables, consistency code — is bought with the risks in §08 and the two unknowns in §10. I'm not asking to rewrite the product; I'm asking to run the experiment that tells us whether we can.</p>
     <div class="ask-grid">
       <div class="g">
         <div class="gk">The ask</div>
-        <p>Green-light a <strong>pilot: one internal team</strong> behind a flag. v1 stays untouched and remains the default. Two-week spike first, focused only on the §09 unknowns — recovery and secrets.</p>
+        <p>Green-light a <strong>pilot: one internal team</strong> behind a flag. v1 stays untouched and remains the default. Two-week spike first, focused only on the §10 unknowns — recovery and secrets.</p>
       </div>
       <div class="g">
         <div class="gk">Prove before rollout</div>
-        <p>A <strong>kill-the-laptop drill</strong> recovers in minutes with zero data loss; the secrets design passes security review; local-disk reads beat today's EFS numbers for a team-sized repo.</p>
+        <p>A <strong>kill-the-laptop drill</strong> recovers in minutes with zero data loss; <strong>wake-from-snapshot</strong> boot-to-first-<code>git status</code> stays inside the read budget (§09); the secrets design passes security review; local-disk reads beat today's EFS numbers for a team-sized repo.</p>
       </div>
       <div class="g">
         <div class="gk">If it holds</div>
