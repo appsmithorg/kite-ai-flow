@@ -147,6 +147,16 @@
     .d-under { grid-template-columns: 1fr; }
   }
 
+  /* Core-principle tagline */
+  .tagline { margin-top: 28px; position: relative; overflow: hidden; background: radial-gradient(600px 200px at 15% 0%, #262b36, #14171e 70%); border: 1px solid #262b36; border-radius: 16px; padding: 24px 28px; box-shadow: var(--shadow-md); }
+  .tagline::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #fbbf24, #d97706); }
+  .tagline .tg-k { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: #fbbf24; margin-bottom: 10px; }
+  .tagline .tg-t { font-family: 'Fraunces', serif; font-size: clamp(20px, 3.2vw, 30px); font-weight: 500; letter-spacing: -0.022em; line-height: 1.3; color: #f1f5f9; }
+  .tagline .tg-t em { font-style: italic; color: #fbbf24; }
+  .tagline .tg-d { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12.5px; line-height: 1.6; color: rgba(255,255,255,0.7); }
+  .tagline .tg-d b { color: #fff; font-weight: 600; }
+  .tagline .tg-d .word { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #fbbf24; background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.3); padding: 1px 7px; border-radius: 5px; }
+
   /* Problem cards (reuse .why grid) */
   .why-card.pain .k { color: var(--red); }
   .obs { margin-top: 14px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; background: linear-gradient(135deg, var(--red-soft), #fff); border: 1px solid var(--red-line); border-radius: 14px; padding: 16px 20px; }
@@ -174,13 +184,13 @@
   .ptag { position: absolute; top: 14px; left: 16px; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; color: rgba(10,10,10,0.6); }
   .pchip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(10,12,16,0.55); border: 1px solid rgba(255,255,255,0.22); color: #e8edf5; border-radius: 999px; padding: 5px 12px; font-family: 'JetBrains Mono', monospace; font-size: 10px; white-space: nowrap; }
 
-  .plate.db { width: 180px; height: 120px; left: -90px; top: -60px; transform: translate3d(245px, 245px, 110px); background: rgba(30,36,48,0.9); border: 1.5px dashed #566175; border-radius: 14px; }
+  .plate.db { width: 180px; height: 120px; left: -90px; top: -60px; transform: translate3d(-250px, -250px, 110px); background: rgba(30,36,48,0.9); border: 1.5px dashed #566175; border-radius: 14px; }
   .plate.db::before { display: none; }
   .plate.db .ptag { top: 12px; left: 14px; color: #8b94a7; }
   .plate.db .pchip { font-size: 9.5px; padding: 4px 10px; }
   .pcap { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 9.5px; color: #8b94a7; }
-  .dbline { position: absolute; left: 0; top: 0; width: 106px; height: 0; border-top: 1.5px dashed rgba(86,97,117,0.85); transform-origin: left center; transform: translate3d(170px, 170px, 110px) rotateZ(45deg); }
-  .dbline::after { content: "✗ never consulted"; position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font-family: 'JetBrains Mono', monospace; font-size: 9px; color: #ef4444; white-space: nowrap; letter-spacing: 0.06em; }
+  .dbline { position: absolute; left: 0; top: 0; width: 112px; height: 0; border-top: 1.5px dashed rgba(86,97,117,0.85); transform-origin: left center; transform: translate3d(-170px, -170px, 110px) rotateZ(225deg); }
+  .dbline::after { content: "✗"; position: absolute; left: 50%; top: -16px; transform: translateX(-50%) rotate(180deg); font-size: 12px; color: #ef4444; }
 
   .beam { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
   .beam.req { transform: translate3d(-60px, -60px, 0); }
@@ -194,18 +204,29 @@
   .pkt > i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; transform: rotateZ(calc(-1 * var(--rz))) rotateX(calc(-1 * var(--rx))); }
   .pkt.req > i { background: radial-gradient(circle at 35% 35%, #fde68a, #f59e0b); box-shadow: 0 0 14px 3px rgba(251,191,36,0.65); }
   .pkt.res > i { background: radial-gradient(circle at 35% 35%, #a7f3d0, #10b981); box-shadow: 0 0 14px 3px rgba(52,211,153,0.6); }
-  .pkt.req { animation: pkt-req 2.8s linear infinite; }
-  .pkt.req.p2 { animation-delay: -1.4s; }
-  .pkt.res { animation: pkt-res 2.8s linear infinite; animation-delay: -0.7s; }
-  .pkt.res.p2 { animation-delay: -2.1s; }
-  @keyframes pkt-req { from { transform: translate3d(-60px, -60px, 226px); } to { transform: translate3d(-60px, -60px, 8px); } }
-  @keyframes pkt-res { from { transform: translate3d(60px, 60px, 8px); } to { transform: translate3d(60px, 60px, 226px); } }
+  .pkt { opacity: 0; will-change: transform, opacity; }
+
+  .floor { position: absolute; left: -400px; top: -400px; width: 800px; height: 800px; border-radius: 50%; transform: translateZ(-46px); background-image: linear-gradient(rgba(120,140,180,0.13) 1px, transparent 1px), linear-gradient(90deg, rgba(120,140,180,0.13) 1px, transparent 1px); background-size: 40px 40px; -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 66%); mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 66%); }
+  .gshadow { position: absolute; left: -250px; top: -250px; width: 500px; height: 500px; transform: translateZ(-44px); background: radial-gradient(circle, rgba(0,0,0,0.5), transparent 58%); }
 
   .rip { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; opacity: 0; }
-  .rip.req { border: 1.5px solid rgba(251,191,36,0.9); animation: rip-req 2.8s linear infinite; }
-  .rip.res { border: 1.5px solid rgba(52,211,153,0.9); animation: rip-res 2.8s linear infinite; animation-delay: -0.7s; }
-  @keyframes rip-req { 0%, 82% { transform: translate3d(-60px, -60px, 4px) scale(0.15); opacity: 0; } 88% { opacity: 0.8; } 100% { transform: translate3d(-60px, -60px, 4px) scale(1); opacity: 0; } }
-  @keyframes rip-res { 0%, 82% { transform: translate3d(60px, 60px, 224px) scale(0.15); opacity: 0; } 88% { opacity: 0.8; } 100% { transform: translate3d(60px, 60px, 224px) scale(1); opacity: 0; } }
+  .rip.req { border: 1.5px solid rgba(251,191,36,0.9); }
+  .rip.res { border: 1.5px solid rgba(52,211,153,0.9); }
+  .rip.req.go { animation: rip-once-req 0.8s ease-out; }
+  .rip.res.go { animation: rip-once-res 0.8s ease-out; }
+  @keyframes rip-once-req { 0% { transform: translate3d(-60px, -60px, 4px) scale(0.15); opacity: 0.85; } 100% { transform: translate3d(-60px, -60px, 4px) scale(1.15); opacity: 0; } }
+  @keyframes rip-once-res { 0% { transform: translate3d(60px, 60px, 224px) scale(0.15); opacity: 0.85; } 100% { transform: translate3d(60px, 60px, 224px) scale(1.15); opacity: 0; } }
+
+  .hud-trace { right: 14px; top: 56px; width: 312px; background: rgba(17,20,27,0.88); border: 1px solid #2c3342; border-radius: 12px; padding: 12px 12px 8px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .hud-trace .tt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; color: #8b94a7; margin: 0 4px 9px; }
+  .tstep { display: grid; grid-template-columns: 18px 1fr; gap: 8px; padding: 7px 8px; border-radius: 8px; opacity: 0.42; transition: opacity .25s ease, background .25s ease; margin-bottom: 2px; }
+  .tstep.on { opacity: 1; background: rgba(255,255,255,0.06); }
+  .tstep .n { font-size: 9px; font-weight: 700; color: #8b94a7; padding-top: 2px; }
+  .tstep.on .n { color: #fbbf24; }
+  .tstep:last-child.on .n { color: #34d399; }
+  .tstep .m { display: block; font-size: 10px; color: #e8edf5; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tstep .d { display: block; font-family: 'Inter', sans-serif; font-size: 10px; color: #8b94a7; line-height: 1.45; }
+  @media (max-width: 860px) { .hud-trace { display: none; } }
 
   .hud { position: absolute; z-index: 5; font-family: 'JetBrains Mono', monospace; color: #8b94a7; }
   .hud-layers { left: 16px; top: 16px; display: flex; flex-direction: column; gap: 7px; font-size: 10px; letter-spacing: 0.05em; }
@@ -352,6 +373,12 @@
   <h1>One team. One laptop.<br>The UI just <em>looks at it.</em></h1>
 
   <p class="dek">The <a href="index.html" style="color:var(--blue);text-decoration:none;border-bottom:1px solid var(--blue-line);">current architecture</a> is website-centric: one Kite app, one linked repo, explicit sync endpoints, drafts and state baked into our database. This note proposes the opposite center of gravity: <strong>the team</strong>. Every team gets exactly one sandbox — <strong>the team's laptop in our cloud</strong> — where all drafts and the codebase live under plain git, and <strong>every operation happens on that laptop</strong>, nowhere else. The web UI becomes what Conductor is to a fleet of agents: <strong>a visualiser of a machine that is already the truth</strong>, not a second copy of it.</p>
+
+  <div class="tagline">
+    <div class="tg-k">The core principle</div>
+    <div class="tg-t">The UI is a <em>view layer</em> over the sandbox — and <em>every operation</em> is delegated to the sandbox.</div>
+    <div class="tg-d">Nothing else holds state, nothing else does work. If the UI ever computes, stores or syncs something itself, that's a bug in the architecture. Throughout this page, <span class="word">laptop</span> = the team's <b>sandbox</b>: one machine per team, in our cloud.</div>
+  </div>
 
   <!-- 01 · THE PROBLEM -->
   <div class="sh"><span class="num">01</span><h2>The problem I'm facing</h2></div>
@@ -568,11 +595,15 @@
 
   <!-- 05 · THE FLOW IN 3D -->
   <div class="sh"><span class="num">05</span><h2>Request → response, in <em>3D</em></h2></div>
-  <p class="lede">The same architecture as a live stack — <strong>drag it to rotate, scroll or pinch to zoom, double-click to reset</strong>. A request falls straight through — <strong>the browser asks, the UI translates, the team's laptop executes</strong> — and the response climbs back up the other side, untouched. The database isn't a layer in the stack; it stands beside it, holding pointers.</p>
+  <p class="lede">The same architecture as a live stack — <strong>drag it to rotate, scroll or pinch to zoom, double-click to reset</strong>. The panel on the right walks one concrete request through the layers, in sync with the falling packet: <strong>the browser asks for the drafts list, the UI translates it to a git command, the team's laptop executes it on local disk</strong> — and the response climbs back up the other side, untouched. The database isn't a layer in the stack; it stands beside it, holding pointers.</p>
 
   <div class="iso-frame">
     <div class="iso-vp" id="iso3d" style="--rx: 62deg; --rz: -43deg; --s: 1;" aria-label="Interactive 3D stack: browser on top, stateless Kite UI in the middle, the team's laptop at the bottom. Request packets fall through the layers, response packets rise back. The database sits beside the stack, never on the path. Drag to rotate, scroll to zoom.">
       <div class="scene3d">
+        <!-- Floor -->
+        <div class="floor"></div>
+        <div class="gshadow"></div>
+
         <!-- Beams -->
         <div class="beam req"><i class="bp"></i><i class="bp x"></i></div>
         <div class="beam res"><i class="bp"></i><i class="bp x"></i></div>
@@ -596,18 +627,16 @@
         <div class="plate db">
           <span class="ptag">DATABASE</span>
           <span class="pchip">team → laptop</span>
-          <span class="pcap">pointers only — never serves</span>
+          <span class="pcap">✗ never consulted — pointers only</span>
         </div>
 
-        <!-- Packets -->
-        <span class="pkt req p1"><i></i></span>
-        <span class="pkt req p2"><i></i></span>
-        <span class="pkt res p1"><i></i></span>
-        <span class="pkt res p2"><i></i></span>
+        <!-- Packets (driven by the example timeline) -->
+        <span class="pkt req" id="pkt-req"><i></i></span>
+        <span class="pkt res" id="pkt-res"><i></i></span>
 
         <!-- Arrival ripples -->
-        <span class="rip req"></span>
-        <span class="rip res"></span>
+        <span class="rip req" id="rip-req"></span>
+        <span class="rip res" id="rip-res"></span>
       </div>
 
       <!-- HUD (not part of the 3D scene) -->
@@ -621,6 +650,13 @@
         <button type="button" id="iso-out" aria-label="Zoom out">−</button>
         <button type="button" id="iso-reset" aria-label="Reset view">⟲</button>
         <button type="button" id="iso-in" aria-label="Zoom in">+</button>
+      </div>
+      <div class="hud hud-trace">
+        <div class="tt">EXAMPLE · A GIT REQUEST, SERVED — ON LOOP</div>
+        <div class="tstep"><span class="n">01</span><span class="c"><span class="m">GET /t/acme/drafts</span><span class="d">the browser asks — a plain URL, no payload</span></span></div>
+        <div class="tstep"><span class="n">02</span><span class="c"><span class="m">→ git for-each-ref refs/heads/draft/*</span><span class="d">Kite UI translates the URL — no DB, no cache</span></span></div>
+        <div class="tstep"><span class="n">03</span><span class="c"><span class="m">exec on local disk · ~4 ms</span><span class="d">the team laptop runs git natively (EFS today: ~10 s)</span></span></div>
+        <div class="tstep"><span class="n">04</span><span class="c"><span class="m">⇡ ["hero-copy", "pricing"] · as-is</span><span class="d">streamed back untouched — the drafts list renders</span></span></div>
       </div>
       <div class="hud hud-legend">
         <span><i class="dotg"></i>request ↓</span>
@@ -767,7 +803,7 @@ after:   "push the pricing draft to github"  → agent: git push origin draft/pr
     if (!vp) return;
     var DEF = { rx: 62, rz: -43, s: 1 };
     var rx = DEF.rx, rz = DEF.rz, s = DEF.s;
-    var pts = new Map(), lastPinch = 0, raf = 0;
+    var pts = new Map(), lastPinch = 0, raf = 0, lastInteract = 0;
 
     function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
     function apply() {
@@ -781,6 +817,7 @@ after:   "push the pricing draft to github"  → agent: git push origin draft/pr
 
     vp.addEventListener('pointerdown', function (e) {
       if (e.target.closest('button')) return;
+      lastInteract = performance.now();
       vp.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
@@ -791,6 +828,7 @@ after:   "push the pricing draft to github"  → agent: git push origin draft/pr
     });
     vp.addEventListener('pointermove', function (e) {
       if (!pts.has(e.pointerId)) return;
+      lastInteract = performance.now();
       var prev = pts.get(e.pointerId);
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
@@ -814,15 +852,64 @@ after:   "push the pricing draft to github"  → agent: git push origin draft/pr
 
     vp.addEventListener('wheel', function (e) {
       e.preventDefault();
+      lastInteract = performance.now();
       s = clamp(s * Math.exp(-e.deltaY * 0.0012), 0.45, 2.4);
       schedule();
     }, { passive: false });
 
-    function reset() { rx = DEF.rx; rz = DEF.rz; s = DEF.s; ease(); apply(); }
+    function reset() { lastInteract = performance.now(); rx = DEF.rx; rz = DEF.rz; s = DEF.s; ease(); apply(); }
     vp.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) reset(); });
     document.getElementById('iso-reset').addEventListener('click', reset);
-    document.getElementById('iso-in').addEventListener('click', function () { s = clamp(s * 1.25, 0.45, 2.4); ease(); apply(); });
-    document.getElementById('iso-out').addEventListener('click', function () { s = clamp(s / 1.25, 0.45, 2.4); ease(); apply(); });
+    document.getElementById('iso-in').addEventListener('click', function () { lastInteract = performance.now(); s = clamp(s * 1.25, 0.45, 2.4); ease(); apply(); });
+    document.getElementById('iso-out').addEventListener('click', function () { lastInteract = performance.now(); s = clamp(s / 1.25, 0.45, 2.4); ease(); apply(); });
+
+    /* ---- The worked example: one git request, served — synced with the packet ---- */
+    var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var pktReq = document.getElementById('pkt-req');
+    var pktRes = document.getElementById('pkt-res');
+    var ripReq = document.getElementById('rip-req');
+    var ripRes = document.getElementById('rip-res');
+    var steps = Array.prototype.slice.call(document.querySelectorAll('.tstep'));
+
+    function setStep(i) {
+      steps.forEach(function (el, idx) { el.classList.toggle('on', idx === i); });
+    }
+    function fire(el) {
+      el.classList.remove('go');
+      void el.offsetWidth;
+      el.classList.add('go');
+    }
+    function put(el, x, y, z, sc) {
+      el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) scale(' + (sc || 1) + ')';
+    }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    if (RM) {
+      var si = 0;
+      setStep(0);
+      setInterval(function () { si = (si + 1) % 4; setStep(si); }, 1800);
+    } else {
+      var T = 6600, tl = 0, lastF = performance.now();
+      var firedLaptop = false, firedBrowser = false;
+      function frame(now) {
+        var dt = Math.min(now - lastF, 50);
+        lastF = now;
+        if (!pts.size && now - lastInteract > 4000) { rz += dt * 0.0015; apply(); }
+        tl = (tl + dt) % T;
+        var t = tl;
+        if (t < dt) { firedLaptop = false; firedBrowser = false; }
+        var pulse = 1 + 0.18 * Math.sin(now / 110);
+        if (t < 900)       { setStep(0); pktReq.style.opacity = 1; pktRes.style.opacity = 0; put(pktReq, -60, -60, 226, pulse); }
+        else if (t < 1800) { setStep(0); put(pktReq, -60, -60, lerp(226, 118, (t - 900) / 900), 1); }
+        else if (t < 2600) { setStep(1); put(pktReq, -60, -60, 118, pulse); }
+        else if (t < 3500) { setStep(1); put(pktReq, -60, -60, lerp(118, 8, (t - 2600) / 900), 1); }
+        else if (t < 4400) { setStep(2); if (!firedLaptop) { firedLaptop = true; fire(ripReq); } put(pktReq, -60, -60, 8, pulse); }
+        else if (t < 5900) { setStep(3); pktReq.style.opacity = 0; pktRes.style.opacity = 1; put(pktRes, 60, 60, lerp(8, 226, (t - 4400) / 1500), 1); }
+        else               { setStep(3); if (!firedBrowser) { firedBrowser = true; fire(ripRes); } put(pktRes, 60, 60, 226, pulse); }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
   })();
 </script>
 
