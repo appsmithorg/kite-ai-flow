@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kite AI — Architecture v2 · one team, one laptop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:        #fafaf6;
+    --bg-2:      #f4f2eb;
+    --panel:     #ffffff;
+    --ink:       #0a0a0a;
+    --text:      #1a1a1a;
+    --text-2:    #4a4a4a;
+    --muted:     #8a8a8a;
+    --faint:     #c9c9c9;
+    --border:    #e8e5dc;
+    --border-2:  #d8d4c8;
+    --border-3:  #b9b4a4;
+    --dot:       rgba(0,0,0,0.045);
+    --green:      #047857;
+    --green-soft: #ecfdf5;
+    --green-line: #6ee7b7;
+    --amber:      #a16207;
+    --amber-soft: #fefce8;
+    --amber-line: #fcd34d;
+    --red:        #b91c1c;
+    --red-soft:   #fef2f2;
+    --red-line:   #fca5a5;
+    --blue:       #1d4ed8;
+    --blue-soft:  #eff6ff;
+    --blue-line:  #93c5fd;
+    --gold:       #92400e;
+    --gold-bright:#d97706;
+    --gold-soft:  #fffbeb;
+    --gold-tint:  #fef3c7;
+    --gold-line:  #f59e0b;
+    --shadow-sm:  0 1px 0 rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md:  0 1px 0 rgba(0,0,0,0.02), 0 8px 24px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.011em;
+    min-height: 100vh;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(1400px 800px at 50% 0%, #000 30%, transparent 80%);
+            mask-image: radial-gradient(1400px 800px at 50% 0%, #000 30%, transparent 80%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 940px; margin: 0 auto; padding: 32px 24px 80px; }
+  ::selection { background: var(--gold-tint); color: var(--ink); }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 16px; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 48px; padding: 10px 14px;
+    background: rgba(255,255,255,0.78);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+  .mark { width: 36px; height: 36px; border-radius: 9px; background: var(--ink); display: grid; place-items: center; position: relative; overflow: hidden; }
+  .mark::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,0.18), transparent 40%); }
+  .mark svg { width: 18px; height: 18px; color: #fff; position: relative; z-index: 1; }
+  .brand-text .t { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand-text .s { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .nav { display: flex; align-items: center; gap: 6px; }
+  .nav a { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-2); text-decoration: none; padding: 7px 12px; border-radius: 9px; transition: background .2s ease, color .2s ease; }
+  .nav a:hover { background: var(--bg-2); color: var(--ink); }
+  .nav a.active { background: var(--ink); color: #fff; }
+  @media (max-width: 700px) { .nav a { padding: 6px 8px; font-size: 10px; } .brand-text .s { display: none; } }
+
+  /* Status */
+  .status { display: inline-flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--amber); background: var(--amber-soft); border: 1px solid var(--amber-line); padding: 5px 11px; border-radius: 6px; margin-bottom: 20px; }
+  .status .sw { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  h1 { margin: 0; font-family: 'Fraunces', serif; font-size: clamp(32px, 5.4vw, 52px); font-weight: 500; letter-spacing: -0.032em; line-height: 1.05; color: var(--ink); }
+  h1 em { font-style: italic; color: var(--gold-bright); font-weight: 500; }
+  .dek { margin: 20px 0 0; color: var(--text-2); font-size: 15px; max-width: 780px; line-height: 1.7; }
+  .dek strong { color: var(--ink); font-weight: 600; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 0.86em; background: var(--bg-2); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--ink); }
+
+  /* Section heading */
+  .sh { display: flex; align-items: baseline; gap: 12px; margin: 56px 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .sh .num { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.1em; }
+  .sh h2 { margin: 0; font-family: 'Fraunces', serif; font-size: clamp(22px, 3vw, 28px); font-weight: 500; letter-spacing: -0.024em; color: var(--ink); }
+  .sh h2 em { font-style: italic; color: var(--gold-bright); }
+  .lede { margin: 12px 0 22px; font-size: 14px; color: var(--text-2); line-height: 1.7; max-width: 760px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  /* Why cards */
+  .why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .why-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow-sm); }
+  .why-card .k { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin-bottom: 8px; }
+  .why-card h4 { margin: 0 0 6px; font-family: 'Fraunces', serif; font-size: 16.5px; font-weight: 600; letter-spacing: -0.016em; color: var(--ink); line-height: 1.3; }
+  .why-card p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+  .why-card p strong { color: var(--ink); font-weight: 600; }
+  @media (max-width: 720px) { .why { grid-template-columns: 1fr; } }
+
+  /* Diagram */
+  .diagram { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: var(--shadow-md); font-family: 'JetBrains Mono', monospace; }
+  .d-row { display: grid; grid-template-columns: 1fr auto 1.35fr; gap: 0; align-items: stretch; }
+  .d-box { border: 1.5px solid var(--border-2); border-radius: 12px; padding: 16px 18px; background: #fff; }
+  .d-box .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); margin-bottom: 8px; }
+  .d-box .name { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600; color: var(--ink); letter-spacing: -0.016em; margin-bottom: 8px; }
+  .d-box ul { margin: 0; padding: 0; list-style: none; }
+  .d-box li { font-size: 11.5px; color: var(--text-2); line-height: 1.75; }
+  .d-box li b { color: var(--ink); font-weight: 600; }
+  .d-box li .dim { color: var(--muted); }
+  .d-box.ui { border-color: var(--blue-line); background: linear-gradient(180deg, var(--blue-soft), #fff 70px); }
+  .d-box.ui .tag { color: var(--blue); }
+  .d-box.sbx { border-color: var(--gold-line); background: linear-gradient(180deg, var(--gold-soft), #fff 70px); }
+  .d-box.sbx .tag { color: var(--gold); }
+  .d-link { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 18px; gap: 6px; }
+  .d-link .arrow { font-size: 18px; color: var(--ink); }
+  .d-link .lab { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); text-align: center; line-height: 1.6; }
+  .d-under { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .d-small { border: 1.5px dashed var(--border-2); border-radius: 12px; padding: 12px 16px; }
+  .d-small .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; color: var(--muted); margin-bottom: 5px; }
+  .d-small p { margin: 0; font-family: 'Inter', sans-serif; font-size: 11.5px; color: var(--text-2); line-height: 1.6; }
+  .d-small p b { color: var(--ink); }
+  .d-small.db .tag { color: var(--green); }
+  .d-small.gh .tag { color: var(--blue); }
+  @media (max-width: 720px) {
+    .d-row { grid-template-columns: 1fr; }
+    .d-link { flex-direction: row; padding: 12px 0; }
+    .d-link .arrow { transform: rotate(90deg); }
+    .d-under { grid-template-columns: 1fr; }
+  }
+
+  /* Core-principle tagline */
+  .tagline { margin-top: 28px; position: relative; overflow: hidden; background: radial-gradient(600px 200px at 15% 0%, #262b36, #14171e 70%); border: 1px solid #262b36; border-radius: 16px; padding: 24px 28px; box-shadow: var(--shadow-md); }
+  .tagline::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #fbbf24, #d97706); }
+  .tagline .tg-k { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: #fbbf24; margin-bottom: 10px; }
+  .tagline .tg-t { font-family: 'Fraunces', serif; font-size: clamp(20px, 3.2vw, 30px); font-weight: 500; letter-spacing: -0.022em; line-height: 1.3; color: #f1f5f9; }
+  .tagline .tg-t em { font-style: italic; color: #fbbf24; }
+  .tagline .tg-d { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 12.5px; line-height: 1.6; color: rgba(255,255,255,0.7); }
+  .tagline .tg-d b { color: #fff; font-weight: 600; }
+  .tagline .tg-d .word { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #fbbf24; background: rgba(251,191,36,0.12); border: 1px solid rgba(251,191,36,0.3); padding: 1px 7px; border-radius: 5px; }
+
+  /* Problem cards (reuse .why grid) */
+  .why-card.pain .k { color: var(--red); }
+  .obs { margin-top: 14px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; background: linear-gradient(135deg, var(--red-soft), #fff); border: 1px solid var(--red-line); border-radius: 14px; padding: 16px 20px; }
+  .obs .o-tag { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--red); background: rgba(255,255,255,0.75); border: 1px solid var(--red-line); padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
+  .obs .o-text { font-size: 13.5px; line-height: 1.65; color: var(--text); }
+  .obs .o-text strong { color: var(--ink); font-weight: 600; }
+  @media (max-width: 620px) { .obs { grid-template-columns: 1fr; } }
+
+  /* 3D flow stage — interactive (drag to rotate, scroll/pinch to zoom) */
+  .iso-frame { background: radial-gradient(900px 460px at 50% 0%, #1d222e, #12151c 75%); border: 1px solid #262b36; border-radius: 18px; box-shadow: var(--shadow-md); overflow: hidden; position: relative; }
+  .iso-vp { position: relative; height: 560px; perspective: 1400px; perspective-origin: 50% 38%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .iso-vp.grabbing { cursor: grabbing; }
+  .scene3d { position: absolute; left: 50%; top: 55%; width: 0; height: 0; transform-style: preserve-3d; transform: scale3d(var(--s), var(--s), var(--s)) rotateX(var(--rx)) rotateZ(var(--rz)); }
+  .iso-vp.easing .scene3d { transition: transform .5s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  .plate { position: absolute; transform-style: preserve-3d; border-radius: 20px; }
+  .plate.layer { width: 340px; height: 340px; left: -170px; top: -170px; }
+  .plate.layer::before { content: ""; position: absolute; inset: 0; border-radius: inherit; transform: translateZ(-12px); }
+  .plate.sbx { transform: translateZ(0); background: rgba(253,230,138,0.92); border: 1px solid rgba(245,158,11,0.95); }
+  .plate.sbx::before { background: #b98a1e; }
+  .plate.ui { transform: translateZ(110px); background: rgba(191,219,254,0.78); border: 1px solid rgba(96,165,250,0.95); }
+  .plate.ui::before { background: #3e72c9; }
+  .plate.brw { transform: translateZ(220px); background: rgba(238,242,247,0.70); border: 1px solid rgba(255,255,255,0.55); }
+  .plate.brw::before { background: #7e8ba0; }
+  .ptag { position: absolute; top: 14px; left: 16px; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; color: rgba(10,10,10,0.6); }
+  .pchip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(10,12,16,0.55); border: 1px solid rgba(255,255,255,0.22); color: #e8edf5; border-radius: 999px; padding: 5px 12px; font-family: 'JetBrains Mono', monospace; font-size: 10px; white-space: nowrap; }
+
+  .plate.db { width: 180px; height: 120px; left: -90px; top: -60px; transform: translate3d(-250px, -250px, 110px); background: rgba(30,36,48,0.9); border: 1.5px dashed #566175; border-radius: 14px; }
+  .plate.db::before { display: none; }
+  .plate.db .ptag { top: 12px; left: 14px; color: #8b94a7; }
+  .plate.db .pchip { font-size: 9.5px; padding: 4px 10px; }
+  .pcap { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 9.5px; color: #8b94a7; }
+  .dbline { position: absolute; left: 0; top: 0; width: 112px; height: 0; border-top: 1.5px dashed rgba(86,97,117,0.85); transform-origin: left center; transform: translate3d(-170px, -170px, 110px) rotateZ(225deg); }
+  .dbline::after { content: "✗"; position: absolute; left: 50%; top: -16px; transform: translateX(-50%) rotate(180deg); font-size: 12px; color: #ef4444; }
+
+  .beam { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+  .beam.req { transform: translate3d(-60px, -60px, 0); }
+  .beam.res { transform: translate3d(60px, 60px, 0); }
+  .beam .bp { position: absolute; display: block; width: 2px; height: 220px; left: -1px; top: -220px; transform-origin: bottom center; transform: rotateX(-90deg); }
+  .beam .bp.x { transform: rotateZ(90deg) rotateX(-90deg); }
+  .beam.req .bp { background: linear-gradient(to top, rgba(245,158,11,0.85), rgba(245,158,11,0.12)); box-shadow: 0 0 8px rgba(245,158,11,0.35); }
+  .beam.res .bp { background: linear-gradient(to top, rgba(52,211,153,0.12), rgba(52,211,153,0.85)); box-shadow: 0 0 8px rgba(52,211,153,0.35); }
+
+  .pkt { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+  .pkt > i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; transform: rotateZ(calc(-1 * var(--rz))) rotateX(calc(-1 * var(--rx))); }
+  .pkt.req > i { background: radial-gradient(circle at 35% 35%, #fde68a, #f59e0b); box-shadow: 0 0 14px 3px rgba(251,191,36,0.65); }
+  .pkt.res > i { background: radial-gradient(circle at 35% 35%, #a7f3d0, #10b981); box-shadow: 0 0 14px 3px rgba(52,211,153,0.6); }
+  .pkt { opacity: 0; will-change: transform, opacity; }
+
+  .floor { position: absolute; left: -400px; top: -400px; width: 800px; height: 800px; border-radius: 50%; transform: translateZ(-46px); background-image: linear-gradient(rgba(120,140,180,0.13) 1px, transparent 1px), linear-gradient(90deg, rgba(120,140,180,0.13) 1px, transparent 1px); background-size: 40px 40px; -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 66%); mask-image: radial-gradient(circle at 50% 50%, #000 28%, transparent 66%); }
+  .gshadow { position: absolute; left: -250px; top: -250px; width: 500px; height: 500px; transform: translateZ(-44px); background: radial-gradient(circle, rgba(0,0,0,0.5), transparent 58%); }
+
+  .rip { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; opacity: 0; }
+  .rip.req { border: 1.5px solid rgba(251,191,36,0.9); }
+  .rip.res { border: 1.5px solid rgba(52,211,153,0.9); }
+  .rip.req.go { animation: rip-once-req 0.8s ease-out; }
+  .rip.res.go { animation: rip-once-res 0.8s ease-out; }
+  @keyframes rip-once-req { 0% { transform: translate3d(-60px, -60px, 4px) scale(0.15); opacity: 0.85; } 100% { transform: translate3d(-60px, -60px, 4px) scale(1.15); opacity: 0; } }
+  @keyframes rip-once-res { 0% { transform: translate3d(60px, 60px, 224px) scale(0.15); opacity: 0.85; } 100% { transform: translate3d(60px, 60px, 224px) scale(1.15); opacity: 0; } }
+
+  .hud-trace { right: 14px; top: 56px; width: 312px; background: rgba(17,20,27,0.88); border: 1px solid #2c3342; border-radius: 12px; padding: 12px 12px 8px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .hud-trace .tt { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; color: #8b94a7; margin: 0 4px 9px; }
+  .tstep { display: grid; grid-template-columns: 18px 1fr; gap: 8px; padding: 7px 8px; border-radius: 8px; opacity: 0.42; transition: opacity .25s ease, background .25s ease; margin-bottom: 2px; }
+  .tstep.on { opacity: 1; background: rgba(255,255,255,0.06); }
+  .tstep .n { font-size: 9px; font-weight: 700; color: #8b94a7; padding-top: 2px; }
+  .tstep.on .n { color: #fbbf24; }
+  .tstep:last-child.on .n { color: #34d399; }
+  .tstep .m { display: block; font-size: 10px; color: #e8edf5; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tstep .d { display: block; font-family: 'Inter', sans-serif; font-size: 10px; color: #8b94a7; line-height: 1.45; }
+  @media (max-width: 860px) { .hud-trace { display: none; } }
+
+  .hud { position: absolute; z-index: 5; font-family: 'JetBrains Mono', monospace; color: #8b94a7; }
+  .hud-layers { left: 16px; top: 16px; display: flex; flex-direction: column; gap: 7px; font-size: 10px; letter-spacing: 0.05em; }
+  .hud-layers div { display: flex; align-items: center; gap: 8px; }
+  .hud-layers i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
+  .hud-layers .dim { opacity: 0.55; }
+  .hud-legend { right: 16px; bottom: 14px; display: flex; gap: 16px; font-size: 10px; }
+  .hud-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .hud-legend .dotg { background: #fbbf24; box-shadow: 0 0 6px rgba(251,191,36,0.8); }
+  .hud-legend .dotr { background: #34d399; box-shadow: 0 0 6px rgba(52,211,153,0.8); }
+  .hud-controls { right: 14px; top: 14px; display: flex; gap: 6px; }
+  .hud-controls button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #333a48; background: rgba(23,27,36,0.85); color: #cbd5e1; font-size: 15px; line-height: 1; cursor: pointer; font-family: 'Inter', sans-serif; }
+  .hud-controls button:hover { background: #252b38; color: #fff; border-color: #4a5468; }
+  .hud-hint { left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 9.5px; letter-spacing: 0.08em; opacity: 0.75; white-space: nowrap; }
+  @media (max-width: 700px) { .hud-hint { display: none; } .iso-vp { height: 460px; } .hud-layers { font-size: 9px; } }
+  @media (prefers-reduced-motion: reduce) { .pkt, .rip { animation: none !important; } .rip { opacity: 0; } }
+
+  /* Cons rows */
+  .cons { display: flex; flex-direction: column; gap: 10px; }
+  .con { display: grid; grid-template-columns: 190px 1.15fr 1fr; gap: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px 18px; box-shadow: var(--shadow-sm); align-items: start; }
+  .con .c-t { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+  .con .c-t .ck { display: block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--red); margin-bottom: 3px; }
+  .con .c-d { font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+  .con .c-d strong { color: var(--ink); font-weight: 600; }
+  .con .c-m { font-size: 12px; line-height: 1.55; color: var(--text-2); padding: 8px 12px; background: var(--green-soft); border-left: 3px solid var(--green); border-radius: 6px; }
+  .con .c-m::before { content: "Direction"; display: block; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--green); margin-bottom: 3px; }
+  @media (max-width: 760px) { .con { grid-template-columns: 1fr; gap: 10px; } }
+
+  /* The ask */
+  .ask { margin-top: 48px; background: var(--panel); border: 1.5px solid var(--ink); border-radius: 16px; padding: 24px 26px; box-shadow: var(--shadow-md); }
+  .ask .a-k { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.18em; color: var(--muted); margin-bottom: 10px; }
+  .ask h3 { margin: 0 0 8px; font-family: 'Fraunces', serif; font-size: 24px; font-weight: 500; letter-spacing: -0.024em; color: var(--ink); }
+  .ask .a-lede { margin: 0 0 18px; font-size: 13.5px; line-height: 1.65; color: var(--text-2); max-width: 760px; }
+  .ask .a-lede strong { color: var(--ink); font-weight: 600; }
+  .ask-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .ask-grid .g { }
+  .ask-grid .g .gk { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--gold); margin-bottom: 6px; }
+  .ask-grid .g p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+  .ask-grid .g p strong { color: var(--ink); font-weight: 600; }
+  @media (max-width: 720px) { .ask-grid { grid-template-columns: 1fr; } }
+
+  /* Serving-path diagram */
+  .svg-frame { width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px 14px 10px; box-shadow: var(--shadow-md); }
+  .svg-frame::-webkit-scrollbar { height: 8px; }
+  .svg-frame::-webkit-scrollbar-track { background: var(--bg-2); border-radius: 4px; }
+  .svg-frame::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 4px; }
+  .servesvg { display: block; width: 100%; min-width: 880px; height: auto; }
+  .servesvg .lane-bg { fill: #fcfcf9; stroke: var(--border-2); stroke-width: 1; }
+  .servesvg .lane-bg.ui { fill: #f5f9ff; stroke: #cfe0fb; }
+  .servesvg .lane-bg.sbx { fill: #fffdf2; stroke: #f2ddab; }
+  .servesvg text { font-family: 'Inter', sans-serif; }
+  .servesvg .sv-chip { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; fill: #fff; }
+  .servesvg .sv-lanesub { font-size: 10px; fill: var(--muted); }
+  .servesvg .rowline { stroke: var(--border-2); stroke-width: 1; opacity: 0.75; }
+  .servesvg .row-pill { fill: #fff; stroke-width: 1.2; }
+  .servesvg .sv-pill { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; }
+  .servesvg .sv-title { font-size: 13px; font-weight: 600; fill: var(--ink); letter-spacing: -0.01em; }
+  .servesvg .sv-sub { font-size: 11px; fill: var(--text-2); }
+  .servesvg .sv-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: var(--ink); }
+  .servesvg .sv-mono.dim { fill: var(--text-2); }
+  .servesvg .sv-ret { font-size: 10.5px; font-style: italic; fill: var(--green); }
+  .servesvg .sv-foot { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: var(--muted); letter-spacing: 0.04em; }
+  .servesvg .b-browser { fill: #ffffff; stroke: var(--border-2); stroke-width: 1.2; }
+  .servesvg .b-ui { fill: var(--blue-soft); stroke: var(--blue-line); stroke-width: 1.2; }
+  .servesvg .b-sbx { fill: var(--gold-soft); stroke: var(--gold-line); stroke-width: 1.2; }
+  .servesvg .b-gh { fill: #ffffff; stroke: var(--blue-line); stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .servesvg .fwd { stroke: var(--ink); stroke-width: 1.8; fill: none; }
+  .servesvg .ret { stroke: var(--green); stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+
+  /* Principles */
+  .prin { display: flex; flex-direction: column; gap: 14px; }
+  .p-card { display: grid; grid-template-columns: 56px 1fr; gap: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow-sm); }
+  .p-card .pn { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #fff; background: var(--ink); width: 44px; height: 44px; border-radius: 11px; display: grid; place-items: center; }
+  .p-card h3 { margin: 2px 0 6px; font-family: 'Fraunces', serif; font-size: 19px; font-weight: 600; letter-spacing: -0.018em; color: var(--ink); line-height: 1.25; }
+  .p-card p { margin: 0 0 8px; font-size: 13px; line-height: 1.65; color: var(--text-2); max-width: 720px; }
+  .p-card p:last-child { margin-bottom: 0; }
+  .p-card p strong { color: var(--ink); font-weight: 600; }
+  .p-card .mono-note { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-2); background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; display: block; line-height: 1.7; overflow-x: auto; white-space: pre; }
+  @media (max-width: 620px) { .p-card { grid-template-columns: 1fr; } }
+
+  /* Before / after table */
+  .table { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--panel); box-shadow: var(--shadow-sm); }
+  .t-row { display: grid; grid-template-columns: 1.1fr 1fr 1fr; border-bottom: 1px solid var(--border); }
+  .t-row:last-child { border-bottom: none; }
+  .t-row.head { background: var(--bg-2); font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); }
+  .t-row > div { padding: 12px 16px; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+  .t-row > div:first-child { font-weight: 600; color: var(--ink); border-right: 1px solid var(--border); }
+  .t-row > div:nth-child(2) { border-right: 1px solid var(--border); }
+  .t-row .old { color: var(--red); }
+  .t-row .new { color: var(--green); }
+  .t-row .old b, .t-row .new b { font-weight: 600; }
+  @media (max-width: 680px) { .t-row { grid-template-columns: 1fr; } .t-row > div { border-right: none !important; border-bottom: 1px dashed var(--border); } .t-row > div:last-child { border-bottom: none; } .t-row.head { display: none; } }
+
+  /* Open notes */
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .note { border: 1px solid var(--amber-line); background: linear-gradient(180deg, var(--amber-soft), #fff 90px); border-radius: 14px; padding: 18px 20px; }
+  .note .n-tag { display: inline-flex; align-items: center; gap: 7px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--amber); background: rgba(255,255,255,0.7); border: 1px solid var(--amber-line); padding: 4px 9px; border-radius: 6px; margin-bottom: 10px; }
+  .note h4 { margin: 0 0 6px; font-family: 'Fraunces', serif; font-size: 17px; font-weight: 600; color: var(--ink); letter-spacing: -0.016em; }
+  .note p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+  .note p:last-child { margin-bottom: 0; }
+  .note p strong { color: var(--ink); font-weight: 600; }
+  .note .cand { font-size: 11.5px; color: var(--text-2); padding: 8px 11px; background: rgba(255,255,255,0.75); border: 1px dashed var(--border-2); border-radius: 8px; line-height: 1.6; }
+  .note .cand::before { content: "candidate, unvalidated → "; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--amber); }
+  @media (max-width: 680px) { .notes { grid-template-columns: 1fr; } }
+
+  /* Crux */
+  .crux { margin-top: 48px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; background: linear-gradient(135deg, var(--gold-soft), var(--gold-tint)); border: 1px solid var(--gold-line); border-radius: 14px; padding: 16px 20px; }
+  .crux-tag { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.16em; font-weight: 700; background: rgba(255,255,255,0.7); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--gold-line); white-space: nowrap; }
+  .crux-text { font-size: 14px; line-height: 1.65; color: var(--text); }
+  .crux-text strong { color: var(--ink); font-weight: 600; }
+  @media (max-width: 620px) { .crux { grid-template-columns: 1fr; } }
+
+  .footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+  .footer a { color: var(--text-2); text-decoration: none; border-bottom: 1px dashed var(--border-2); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="brand" href="index.html">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 L19 9 L12 22 L5 9 Z"/>
+          <line x1="12" y1="2" x2="12" y2="22"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="t">Kite AI</div>
+        <div class="s">Architecture v2 · design note</div>
+      </div>
+    </a>
+    <nav class="nav">
+      <a href="index.html">Architecture</a>
+      <a href="design.html" class="active">Architecture v2</a>
+      <a href="flow.html">The product flow</a>
+      <a href="slack.html">Slack demo</a>
+    </nav>
+  </div>
+
+  <div class="status"><span class="sw"></span>Proposal · not shipped · supersedes the app ⇄ repo model when accepted</div>
+
+  <h1>One team. One laptop.<br>The UI just <em>looks at it.</em></h1>
+
+  <p class="dek">The <a href="index.html" style="color:var(--blue);text-decoration:none;border-bottom:1px solid var(--blue-line);">current architecture</a> is website-centric: one Kite app, one linked repo, explicit sync endpoints, drafts and state baked into our database. This note proposes the opposite center of gravity: <strong>the team</strong>. Every team gets exactly one sandbox — <strong>the team's laptop in our cloud</strong> — where all drafts and the codebase live under plain git, and <strong>every operation happens on that laptop</strong>, nowhere else. The web UI becomes what Conductor is to a fleet of agents: <strong>a visualiser of a machine that is already the truth</strong>, not a second copy of it.</p>
+
+  <div class="tagline">
+    <div class="tg-k">The core principle</div>
+    <div class="tg-t">The UI is a <em>view layer</em> over the sandbox — and <em>every operation</em> is delegated to the sandbox.</div>
+    <div class="tg-d">Nothing else holds state, nothing else does work. If the UI ever computes, stores or syncs something itself, that's a bug in the architecture. Throughout this page, <span class="word">laptop</span> = the team's <b>sandbox</b>: one machine per team, in our cloud.</div>
+  </div>
+
+  <!-- 01 · THE PROBLEM -->
+  <div class="sh"><span class="num">01</span><h2>The problem I'm facing</h2></div>
+  <p class="lede">Three symptoms, one disease. Each new capability in v1 costs a disproportionate amount of <strong>plumbing</strong>, and the plumbing exists only to keep multiple copies of state agreeing with each other.</p>
+
+  <div class="why">
+    <div class="why-card pain">
+      <div class="k">Symptom 1</div>
+      <h4>Every feature is machinery</h4>
+      <p><code>Sync</code>, <code>Pull</code>, import, drafts — each shipped as an <strong>endpoint + queue + retries + UI state</strong>. Adding one user-visible operation costs a week of boilerplate before it delivers any product value.</p>
+    </div>
+    <div class="why-card pain">
+      <div class="k">Symptom 2</div>
+      <h4>Three copies of one truth</h4>
+      <p>The database, the app and the repo each hold state, and our sync code arbitrates between them. <strong>Drift and consistency bugs are a standing tax</strong> that grows with every new surface.</p>
+    </div>
+    <div class="why-card pain">
+      <div class="k">Symptom 3</div>
+      <h4>Built around the wrong unit</h4>
+      <p>v1 is shaped around <strong>a website</strong>. Customers now work as <strong>a team with agents</strong> — many drafts, one codebase, shared context. We keep bending the old shape instead of changing it.</p>
+    </div>
+  </div>
+
+  <div class="obs">
+    <span class="o-tag">⏱ Observed first-hand</span>
+    <div class="o-text">On our current EFS-backed storage, a single <code>git status</code> took <strong>~10 seconds</strong>. One command, one repo, no real load. A network filesystem under every team's working set doesn't just make v1 slow — <strong>EFS will take us down</strong>. The laptop model puts each team's repo on the laptop's own local disk, where git is designed to run: milliseconds, not tens of seconds.</div>
+  </div>
+
+  <!-- 02 · WHY -->
+  <div class="sh"><span class="num">02</span><h2>Why change at all</h2></div>
+  <p class="lede">One reason, three faces: <strong>complexity</strong>. We built boilerplate to control operations we can now simply ask an LLM to perform — and the LLM is <strong>easier to steer than our own orchestration code is to maintain</strong>.</p>
+
+  <div class="why">
+    <div class="why-card">
+      <div class="k">Focus shifted</div>
+      <h4>Website → team</h4>
+      <p>Before, the unit of everything was <strong>a website</strong>. Now the unit is <strong>a team doing work</strong> — many drafts, one codebase, shared context. The architecture should be shaped like the new unit, not the old one.</p>
+    </div>
+    <div class="why-card">
+      <div class="k">Control inverted</div>
+      <h4>LLM steers better than we do</h4>
+      <p>Every operation we hard-coded (sync, pull, import, replace) is a workflow the agent can run itself with a prompt and a shell. <strong>Prompting an LLM is cheaper and more adaptable than maintaining bespoke endpoints.</strong></p>
+    </div>
+    <div class="why-card">
+      <div class="k">State duplicated</div>
+      <h4>One laptop, one truth</h4>
+      <p>Today state lives in the database <em>and</em> in the repo <em>and</em> in the app — kept consistent by sync code. One laptop with git on it makes <strong>the filesystem the only truth</strong>; consistency stops being our job.</p>
+    </div>
+  </div>
+
+  <!-- 03 · THE MODEL -->
+  <div class="sh"><span class="num">03</span><h2>The model</h2></div>
+  <p class="lede">The mental model is <strong>Conductor</strong>: agents work on real machines; the UI is a window onto them. Here the machine is <strong>the team's laptop</strong> — one sandbox per team — and Kite's web app is the window. <strong>Reads are views. Writes are prompts. Every operation happens on the laptop</strong> — no ceremony calls routed around it, no state mirrored out of it.</p>
+
+  <div class="diagram">
+    <div class="d-row">
+      <div class="d-box ui">
+        <div class="tag">Web UI · stateless</div>
+        <div class="name">The visualiser</div>
+        <ul>
+          <li><b>Renders</b> what the laptop has, live</li>
+          <li>Draft list <span class="dim">= git branches</span></li>
+          <li>File tree &amp; preview <span class="dim">= laptop FS</span></li>
+          <li>History <span class="dim">= git log</span></li>
+          <li><b>Stores nothing</b> of its own</li>
+        </ul>
+      </div>
+      <div class="d-link">
+        <div class="arrow">⇄</div>
+        <div class="lab">reads: serve as-is<br>writes: prompts to the agent</div>
+      </div>
+      <div class="d-box sbx">
+        <div class="tag">Sandbox · one per team</div>
+        <div class="name">The team's laptop</div>
+        <ul>
+          <li><b>The codebase</b>, a plain git repo <span class="dim">on local disk</span></li>
+          <li><b>All drafts</b> <span class="dim">= branches / worktrees</span></li>
+          <li><b>The agent</b> with a real shell</li>
+          <li>git operations run <b>here</b>, natively</li>
+          <li>Builds, previews, dev servers run <b>here</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="d-under">
+      <div class="d-small db">
+        <div class="tag">Database · shrinks to pointers</div>
+        <p>Only routing &amp; identity: <b>team → laptop</b>, members, billing. <b>No drafts, no code, no site state baked in.</b> If the row and the laptop disagree, the laptop is right.</p>
+      </div>
+      <div class="d-small gh">
+        <div class="tag">GitHub · a remote, nothing more</div>
+        <p>The laptop's repo has customer GitHub as an ordinary <b>git remote</b>. Push/pull is the agent running <b>git push / git pull</b> — not a product feature with its own endpoints.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 · HOW THINGS ARE SERVED -->
+  <div class="sh"><span class="num">04</span><h2>How things are <em>served</em></h2></div>
+  <p class="lede">Four paths cover the whole product, and all four end on <strong>the team's laptop</strong>. Reads translate a URL into a <strong>git command on the laptop</strong> and stream the answer back untouched. The preview is a <strong>reverse-proxy to a dev server already running there</strong>. Changes and sync are <strong>prompts</strong> the agent executes with a shell. The database appears in none of them.</p>
+
+  <div class="svg-frame">
+    <svg class="servesvg" viewBox="0 0 1060 852" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Serving paths: browser to stateless Kite UI to team sandbox, for reads, preview, changes and GitHub sync.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#0a0a0a"/>
+        </marker>
+        <marker id="ah-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#047857"/>
+        </marker>
+      </defs>
+
+      <!-- Lanes -->
+      <rect class="lane-bg" x="20" y="24" width="240" height="782" rx="14"/>
+      <rect class="lane-bg ui" x="290" y="24" width="280" height="782" rx="14"/>
+      <rect class="lane-bg sbx" x="600" y="24" width="440" height="782" rx="14"/>
+
+      <!-- Lane header chips -->
+      <rect x="85" y="38" width="110" height="26" rx="13" fill="#0a0a0a"/>
+      <text class="sv-chip" x="140" y="55" text-anchor="middle">BROWSER</text>
+      <rect x="335" y="38" width="190" height="26" rx="13" fill="#1d4ed8"/>
+      <text class="sv-chip" x="430" y="55" text-anchor="middle">KITE UI · STATELESS</text>
+      <rect x="705" y="38" width="230" height="26" rx="13" fill="#d97706"/>
+      <text class="sv-chip" x="820" y="55" text-anchor="middle">TEAM LAPTOP · THE TRUTH</text>
+      <text class="sv-lanesub" x="140" y="82" text-anchor="middle">what the user touches</text>
+      <text class="sv-lanesub" x="430" y="82" text-anchor="middle">translate &amp; proxy · stores nothing</text>
+      <text class="sv-lanesub" x="820" y="82" text-anchor="middle">agent · shell · git — where everything runs</text>
+
+      <!-- ===== PATH 1 · READ ===== -->
+      <line class="rowline" x1="20" y1="102" x2="1040" y2="102"/>
+      <rect class="row-pill" x="28" y="91" width="380" height="22" rx="11" stroke="#93c5fd"/>
+      <text class="sv-pill" x="42" y="106" fill="#1d4ed8">PATH 1 · READ — DRAFTS · FILES · DIFFS · HISTORY</text>
+      <rect class="b-browser" x="34" y="122" width="212" height="84" rx="10"/>
+      <text class="sv-title" x="46" y="148">Open the team</text>
+      <text class="sv-sub"   x="46" y="168">drafts · files · history</text>
+      <text class="sv-mono dim" x="46" y="188">GET /t/:team/…</text>
+      <line class="fwd" x1="246" y1="164" x2="300" y2="164" marker-end="url(#ah)"/>
+      <rect class="b-ui" x="304" y="122" width="252" height="84" rx="10"/>
+      <text class="sv-title" x="316" y="148">URL → git command</text>
+      <text class="sv-sub"   x="316" y="168">no DB lookup · no cache</text>
+      <text class="sv-sub"   x="316" y="186">exec on the team's laptop</text>
+      <line class="fwd" x1="556" y1="164" x2="610" y2="164" marker-end="url(#ah)"/>
+      <rect class="b-sbx" x="614" y="122" width="412" height="84" rx="10"/>
+      <text class="sv-title" x="628" y="146">git answers</text>
+      <text class="sv-mono" x="628" y="168">git for-each-ref refs/heads/draft/*</text>
+      <text class="sv-mono" x="628" y="186">git show draft/pricing:app/page.tsx</text>
+      <text class="sv-mono" x="628" y="202">git diff main...draft/pricing</text>
+      <text class="sv-ret" x="434" y="232" text-anchor="middle">streamed back as-is — the UI shows exactly what git said</text>
+      <path class="ret" d="M 614,244 L 254,244" marker-end="url(#ah-g)"/>
+
+      <!-- ===== PATH 2 · PREVIEW ===== -->
+      <line class="rowline" x1="20" y1="272" x2="1040" y2="272"/>
+      <rect class="row-pill" x="28" y="261" width="286" height="22" rx="11" stroke="#f59e0b"/>
+      <text class="sv-pill" x="42" y="276" fill="#92400e">PATH 2 · PREVIEW — A RUNNING DRAFT</text>
+      <rect class="b-browser" x="34" y="292" width="212" height="84" rx="10"/>
+      <text class="sv-title" x="46" y="318">Preview iframe</text>
+      <text class="sv-mono dim" x="46" y="340">pricing--team-a</text>
+      <text class="sv-mono dim" x="46" y="358">  .preview.kite.ai</text>
+      <line class="fwd" x1="246" y1="334" x2="300" y2="334" marker-end="url(#ah)"/>
+      <rect class="b-ui" x="304" y="292" width="252" height="84" rx="10"/>
+      <text class="sv-title" x="316" y="318">Reverse-proxy only</text>
+      <text class="sv-sub"   x="316" y="338">subdomain → laptop port</text>
+      <text class="sv-sub"   x="316" y="356">nothing rendered on our side</text>
+      <line class="fwd" x1="556" y1="334" x2="610" y2="334" marker-end="url(#ah)"/>
+      <rect class="b-sbx" x="614" y="292" width="412" height="84" rx="10"/>
+      <text class="sv-title" x="628" y="316">Dev server per draft worktree</text>
+      <text class="sv-mono" x="628" y="338">:3001 → draft/hero-copy</text>
+      <text class="sv-mono" x="628" y="356">:3002 → draft/pricing</text>
+      <text class="sv-ret" x="434" y="402" text-anchor="middle">HTML + hot-reload streamed live from the team's laptop</text>
+      <path class="ret" d="M 614,414 L 254,414" marker-end="url(#ah-g)"/>
+
+      <!-- ===== PATH 3 · CHANGE ===== -->
+      <line class="rowline" x1="20" y1="442" x2="1040" y2="442"/>
+      <rect class="row-pill" x="28" y="431" width="344" height="22" rx="11" stroke="#b9b4a4"/>
+      <text class="sv-pill" x="42" y="446" fill="#0a0a0a">PATH 3 · CHANGE — A PROMPT, NOT AN ENDPOINT</text>
+      <rect class="b-browser" x="34" y="462" width="212" height="84" rx="10"/>
+      <text class="sv-title" x="46" y="488">Chat</text>
+      <text class="sv-sub"   x="46" y="508">“make the hero bolder”</text>
+      <line class="fwd" x1="246" y1="504" x2="300" y2="504" marker-end="url(#ah)"/>
+      <rect class="b-ui" x="304" y="462" width="252" height="84" rx="10"/>
+      <text class="sv-title" x="316" y="488">Forward the prompt</text>
+      <text class="sv-sub"   x="316" y="508">no business logic here</text>
+      <line class="fwd" x1="556" y1="504" x2="610" y2="504" marker-end="url(#ah)"/>
+      <rect class="b-sbx" x="614" y="462" width="412" height="84" rx="10"/>
+      <text class="sv-title" x="628" y="486">Agent works on the branch</text>
+      <text class="sv-mono" x="628" y="508">edit app/hero.tsx</text>
+      <text class="sv-mono" x="628" y="526">git commit -m "bolder hero"</text>
+      <text class="sv-ret" x="434" y="572" text-anchor="middle">no write-back to any DB — the commit is the new state · UI re-reads via PATH 1</text>
+      <path class="ret" d="M 614,584 L 254,584" marker-end="url(#ah-g)"/>
+
+      <!-- ===== PATH 4 · SYNC ===== -->
+      <line class="rowline" x1="20" y1="612" x2="1040" y2="612"/>
+      <rect class="row-pill" x="28" y="601" width="316" height="22" rx="11" stroke="#6ee7b7"/>
+      <text class="sv-pill" x="42" y="616" fill="#047857">PATH 4 · SYNC — GITHUB IS JUST A REMOTE</text>
+      <rect class="b-browser" x="34" y="632" width="212" height="84" rx="10"/>
+      <text class="sv-title" x="46" y="658">Chat</text>
+      <text class="sv-sub"   x="46" y="678">“push pricing to github”</text>
+      <line class="fwd" x1="246" y1="674" x2="300" y2="674" marker-end="url(#ah)"/>
+      <rect class="b-ui" x="304" y="632" width="252" height="84" rx="10"/>
+      <text class="sv-title" x="316" y="658">Forward the prompt</text>
+      <text class="sv-sub"   x="316" y="678">still no endpoint, no queue</text>
+      <line class="fwd" x1="556" y1="674" x2="610" y2="674" marker-end="url(#ah)"/>
+      <rect class="b-sbx" x="614" y="632" width="412" height="84" rx="10"/>
+      <text class="sv-title" x="628" y="656">Agent runs git</text>
+      <text class="sv-mono" x="628" y="678">git push origin draft/pricing-page</text>
+      <text class="sv-mono dim" x="628" y="696">(pull works the same way, in reverse)</text>
+      <line class="fwd" x1="820" y1="716" x2="820" y2="734" marker-end="url(#ah)"/>
+      <rect class="b-gh" x="614" y="738" width="412" height="48" rx="10"/>
+      <text class="sv-title" x="628" y="758">Customer GitHub</text>
+      <text class="sv-sub"   x="628" y="776">an ordinary git remote — not a product feature</text>
+
+      <!-- Footnote -->
+      <text class="sv-foot" x="530" y="832" text-anchor="middle">not on any path above: the database — it stores pointers (team → laptop), never content. nothing to serve, nothing to drift.</text>
+    </svg>
+  </div>
+
+  <!-- 05 · THE FLOW IN 3D -->
+  <div class="sh"><span class="num">05</span><h2>Request → response, in <em>3D</em></h2></div>
+  <p class="lede">The same architecture as a live stack — <strong>drag it to rotate, scroll or pinch to zoom, double-click to reset</strong>. The panel on the right walks one concrete request through the layers, in sync with the falling packet: <strong>the browser asks for the drafts list, the UI translates it to a git command, the team's laptop executes it on local disk</strong> — and the response climbs back up the other side, untouched. The database isn't a layer in the stack; it stands beside it, holding pointers.</p>
+
+  <div class="iso-frame">
+    <div class="iso-vp" id="iso3d" style="--rx: 62deg; --rz: -43deg; --s: 1;" aria-label="Interactive 3D stack: browser on top, stateless Kite UI in the middle, the team's laptop at the bottom. Request packets fall through the layers, response packets rise back. The database sits beside the stack, never on the path. Drag to rotate, scroll to zoom.">
+      <div class="scene3d">
+        <!-- Floor -->
+        <div class="floor"></div>
+        <div class="gshadow"></div>
+
+        <!-- Beams -->
+        <div class="beam req"><i class="bp"></i><i class="bp x"></i></div>
+        <div class="beam res"><i class="bp"></i><i class="bp x"></i></div>
+
+        <!-- Plates, bottom to top -->
+        <div class="plate layer sbx">
+          <span class="ptag">TEAM LAPTOP · THE TRUTH</span>
+          <span class="pchip">exec: git · agent · :3001</span>
+        </div>
+        <div class="plate layer ui">
+          <span class="ptag">KITE UI · STATELESS</span>
+          <span class="pchip">URL → git · subdomain → port</span>
+        </div>
+        <div class="plate layer brw">
+          <span class="ptag">BROWSER</span>
+          <span class="pchip">GET /t/team/… · a prompt</span>
+        </div>
+
+        <!-- Database, beside the stack -->
+        <div class="dbline"></div>
+        <div class="plate db">
+          <span class="ptag">DATABASE</span>
+          <span class="pchip">team → laptop</span>
+          <span class="pcap">✗ never consulted — pointers only</span>
+        </div>
+
+        <!-- Packets (driven by the example timeline) -->
+        <span class="pkt req" id="pkt-req"><i></i></span>
+        <span class="pkt res" id="pkt-res"><i></i></span>
+
+        <!-- Arrival ripples -->
+        <span class="rip req" id="rip-req"></span>
+        <span class="rip res" id="rip-res"></span>
+      </div>
+
+      <!-- HUD (not part of the 3D scene) -->
+      <div class="hud hud-layers">
+        <div><i style="background:#eef2f7"></i>BROWSER — asks</div>
+        <div><i style="background:#60a5fa"></i>KITE UI — translates · stores nothing</div>
+        <div><i style="background:#fbbf24"></i>TEAM LAPTOP — executes · the truth</div>
+        <div class="dim"><i style="background:#566175"></i>DATABASE — pointers only</div>
+      </div>
+      <div class="hud hud-controls">
+        <button type="button" id="iso-out" aria-label="Zoom out">−</button>
+        <button type="button" id="iso-reset" aria-label="Reset view">⟲</button>
+        <button type="button" id="iso-in" aria-label="Zoom in">+</button>
+      </div>
+      <div class="hud hud-trace">
+        <div class="tt">EXAMPLE · A GIT REQUEST, SERVED — ON LOOP</div>
+        <div class="tstep"><span class="n">01</span><span class="c"><span class="m">GET /t/acme/drafts</span><span class="d">the browser asks — a plain URL, no payload</span></span></div>
+        <div class="tstep"><span class="n">02</span><span class="c"><span class="m">→ git for-each-ref refs/heads/draft/*</span><span class="d">Kite UI translates the URL — no DB, no cache</span></span></div>
+        <div class="tstep"><span class="n">03</span><span class="c"><span class="m">exec on local disk · ~4 ms</span><span class="d">the team laptop runs git natively (EFS today: ~10 s)</span></span></div>
+        <div class="tstep"><span class="n">04</span><span class="c"><span class="m">⇡ ["hero-copy", "pricing"] · as-is</span><span class="d">streamed back untouched — the drafts list renders</span></span></div>
+      </div>
+      <div class="hud hud-legend">
+        <span><i class="dotg"></i>request ↓</span>
+        <span><i class="dotr"></i>response ↑ · as-is</span>
+      </div>
+      <div class="hud hud-hint">drag — rotate · scroll / pinch — zoom · double-click — reset</div>
+    </div>
+  </div>
+
+  <!-- 06 · PRINCIPLES -->
+  <div class="sh"><span class="num">06</span><h2>Three principles</h2></div>
+
+  <div class="prin">
+    <div class="p-card">
+      <div class="pn">P1</div>
+      <div>
+        <h3>One team, one laptop — everything in git</h3>
+        <p>A team's laptop — one dedicated sandbox — holds <strong>the codebase and every draft</strong>, versioned by plain git on <strong>local disk</strong>. A draft is not a database row; it's a <strong>branch (or worktree)</strong> in the team's repo. Creating, comparing, merging and discarding drafts are all operations git already does perfectly — we stop re-implementing them.</p>
+        <span class="mono-note">team/
+├── repo/           # the codebase · git
+│   ├── main        # the live site
+│   ├── draft/hero-copy
+│   └── draft/pricing-page
+└── (agent + shell + toolchain)</span>
+      </div>
+    </div>
+
+    <div class="p-card">
+      <div class="pn">P2</div>
+      <div>
+        <h3>The UI serves what the laptop has — nothing baked in a database</h3>
+        <p>The web app reads the team's laptop and renders it, the way Conductor renders a workspace. Draft list, file contents, diff views, history — all <strong>derived live from git and the filesystem</strong>, never cached into our database as a second copy. The database keeps pointers (team → laptop) and identity, and that's all.</p>
+        <p>This is also the discipline on the write path: <strong>no unnecessary operation goes through extra layers.</strong> The UI doesn't proxy work through a backend that mirrors state — reads are direct views; every real operation (agent runs, git, builds) executes on the laptop.</p>
+      </div>
+    </div>
+
+    <div class="p-card">
+      <div class="pn">P3</div>
+      <div>
+        <h3>More prompting, less boilerplate</h3>
+        <p>Operations we shipped as product machinery become <strong>prompts to an agent that has a shell</strong>. Git operations happen on the laptop: "sync to GitHub" is the agent running <code>git push</code>; "pull latest" is <code>git pull</code>; "import that repo" is <code>git clone</code> plus a stack check the agent performs by reading the project. The product defines <strong>intent and guardrails</strong>; the LLM executes.</p>
+        <span class="mono-note">before:  POST /apps/:id/sync-to-github   (endpoint, queue, retries, UI state)
+after:   "push the pricing draft to github"  → agent: git push origin draft/pricing-page</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 07 · WHAT DIES, WHAT REPLACES IT -->
+  <div class="sh"><span class="num">07</span><h2>What this replaces</h2></div>
+  <p class="lede">Concretely, against the shipped v1 model:</p>
+
+  <div class="table">
+    <div class="t-row head"><div>Concern</div><div>v1 · today</div><div>v2 · this proposal</div></div>
+    <div class="t-row"><div>Unit of the product</div><div class="old">A website (Kite app)</div><div class="new"><b>A team</b> and its laptop</div></div>
+    <div class="t-row"><div>Where drafts live</div><div class="old">App state, backed by our DB</div><div class="new"><b>Git branches</b> on the team's laptop</div></div>
+    <div class="t-row"><div>Where the code lives</div><div class="old">Kite app + linked GitHub repo, kept in sync — on <b>EFS</b></div><div class="new"><b>One repo on the laptop's local disk</b>; GitHub is just a remote</div></div>
+    <div class="t-row"><div>Sync with GitHub</div><div class="old">Explicit product feature: <b>Sync to GitHub</b> / <b>Pull</b> endpoints</div><div class="new">The agent runs <b>git push / git pull</b> on the laptop</div></div>
+    <div class="t-row"><div>What the DB stores</div><div class="old">Apps, drafts, sync state, site metadata</div><div class="new"><b>Pointers only</b>: team → laptop, members, billing</div></div>
+    <div class="t-row"><div>What the UI is</div><div class="old">The workspace itself — edit, preview, publish in-app</div><div class="new">A <b>visualiser</b> of the laptop, Conductor-style</div></div>
+    <div class="t-row"><div>New operations cost</div><div class="old">New endpoint + queue + UI state per operation</div><div class="new">Mostly <b>a new prompt</b>, sometimes a guardrail</div></div>
+  </div>
+
+  <!-- 08 · THE CONS -->
+  <div class="sh"><span class="num">08</span><h2>What it costs — <em>the honest cons</em></h2></div>
+  <p class="lede">This is not free. The trade-offs, stated plainly so the decision is made with open eyes:</p>
+
+  <div class="cons">
+    <div class="con">
+      <div class="c-t"><span class="ck">Availability</span>Single point of failure</div>
+      <div class="c-d">One laptop per team means its death is a <strong>team-wide outage</strong>. v1 degrades gracefully; this doesn't — recovery speed is unproven.</div>
+      <div class="c-m">Volume reuse + git remotes as cold recovery. Must be designed and drilled before rollout (§09).</div>
+    </div>
+    <div class="con">
+      <div class="c-t"><span class="ck">Cost</span>Always-on compute per team</div>
+      <div class="c-d">A machine per team costs more than database rows. <strong>Idle teams keep a laptop powered on</strong> for nothing.</div>
+      <div class="c-m">Hibernate idle laptops, wake on first request. Plausible, unvalidated — needs a cost model.</div>
+    </div>
+    <div class="con">
+      <div class="c-t"><span class="ck">Latency</span>Reads become execs</div>
+      <div class="c-d">Every read is a command on a remote box, not an indexed query. List views may get slower, and <strong>cross-team search and analytics lose their central store</strong>.</div>
+      <div class="c-m">Local-disk git already beats today's 10-second EFS <code>git status</code> (§01); add ephemeral caches as views (never truth) and emit events for analytics.</div>
+    </div>
+    <div class="con">
+      <div class="c-t"><span class="ck">Predictability</span>Prompts are less deterministic</div>
+      <div class="c-d">Endpoints do the same thing every time; agents don't. The same ask can take <strong>different paths on different days</strong>.</div>
+      <div class="c-m">Guardrails on destructive ops + a full audit log of every shell and git action the agent takes.</div>
+    </div>
+    <div class="con">
+      <div class="c-t"><span class="ck">Security</span>Bigger blast radius</div>
+      <div class="c-d">An agent with a shell, repo write access and (today, undecided) <strong>secrets on the same laptop</strong>. One compromise reaches everything the team has.</div>
+      <div class="c-m">Per-team isolation, scoped GitHub tokens, secrets design resolved before any external team (§09).</div>
+    </div>
+  </div>
+
+  <!-- 09 · OPEN NOTES -->
+  <div class="sh"><span class="num">09</span><h2>Open — <em>explicitly not designed yet</em></h2></div>
+  <p class="lede">Two things this note deliberately does not answer. Both must be resolved before v2 is more than a direction.</p>
+
+  <div class="notes">
+    <div class="note">
+      <div class="n-tag">⚠ Note · unresolved</div>
+      <h4>The laptop dies — how do we resync fast?</h4>
+      <p>If the whole team's state lives on one machine, that machine's death is the whole team's outage. <strong>Not thought through yet.</strong></p>
+      <p class="cand">Reuse / reattach a <strong>persistent volume</strong> so a replacement laptop boots against the same disk; git remotes double as a cold-recovery source. Cold-start time, volume locking and partial-write corruption are all unexamined.</p>
+    </div>
+    <div class="note">
+      <div class="n-tag">⚠ Note · unresolved</div>
+      <h4>Managing secrets</h4>
+      <p>v1 keeps secrets in the vault, in the database. If nothing is baked in the DB and the laptop is the truth, <strong>where do env vars and credentials live</strong> — on the laptop's disk (then they die and leak with it), injected at boot from a vault we still run, or something else?</p>
+      <p>Also unanswered: keeping secrets <strong>out of git</strong> in a world where the agent freely commits, and scoping them per-draft vs per-team.</p>
+    </div>
+  </div>
+
+  <div class="ask">
+    <div class="a-k">For the CTO &amp; the team · the ask</div>
+    <h3>Agree the direction. Prove it small.</h3>
+    <p class="a-lede">The bet is a single inversion: <strong>stop mirroring the world into our database and start pointing the UI at the world.</strong> One team, one laptop, git as the state model, prompts as the operation model. Everything we delete — sync endpoints, draft tables, consistency code — is bought with the risks in §08 and the two unknowns in §09. I'm not asking to rewrite the product; I'm asking to run the experiment that tells us whether we can.</p>
+    <div class="ask-grid">
+      <div class="g">
+        <div class="gk">The ask</div>
+        <p>Green-light a <strong>pilot: one internal team</strong> behind a flag. v1 stays untouched and remains the default. Two-week spike first, focused only on the §09 unknowns — recovery and secrets.</p>
+      </div>
+      <div class="g">
+        <div class="gk">Prove before rollout</div>
+        <p>A <strong>kill-the-laptop drill</strong> recovers in minutes with zero data loss; the secrets design passes security review; local-disk reads beat today's EFS numbers for a team-sized repo.</p>
+      </div>
+      <div class="g">
+        <div class="gk">If it holds</div>
+        <p>We <strong>delete</strong> the sync endpoints, draft tables and consistency code — and every future operation ships as a prompt plus a guardrail, not a service. That's the payoff: v2 is mostly deletion.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Kite AI · Architecture v2 · design note · 6 Jul 2026</span>
+    <span><a href="index.html">← The shipped architecture (v1)</a></span>
+  </div>
+
+</div>
+
+<script>
+  (function () {
+    var vp = document.getElementById('iso3d');
+    if (!vp) return;
+    var DEF = { rx: 62, rz: -43, s: 1 };
+    var rx = DEF.rx, rz = DEF.rz, s = DEF.s;
+    var pts = new Map(), lastPinch = 0, raf = 0, lastInteract = 0;
+
+    function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+    function apply() {
+      raf = 0;
+      vp.style.setProperty('--rx', rx + 'deg');
+      vp.style.setProperty('--rz', rz + 'deg');
+      vp.style.setProperty('--s', s);
+    }
+    function schedule() { if (!raf) raf = requestAnimationFrame(apply); }
+    function ease() { vp.classList.add('easing'); setTimeout(function () { vp.classList.remove('easing'); }, 520); }
+
+    vp.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      lastInteract = performance.now();
+      vp.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) {
+        var p = Array.from(pts.values());
+        lastPinch = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      }
+      vp.classList.add('grabbing');
+    });
+    vp.addEventListener('pointermove', function (e) {
+      if (!pts.has(e.pointerId)) return;
+      lastInteract = performance.now();
+      var prev = pts.get(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) {
+        var p = Array.from(pts.values());
+        var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        if (lastPinch) s = clamp(s * d / lastPinch, 0.45, 2.4);
+        lastPinch = d;
+      } else {
+        rz += (e.clientX - prev.x) * 0.35;
+        rx = clamp(rx - (e.clientY - prev.y) * 0.35, 8, 88);
+      }
+      schedule();
+    });
+    function up(e) {
+      pts.delete(e.pointerId);
+      lastPinch = 0;
+      if (!pts.size) vp.classList.remove('grabbing');
+    }
+    vp.addEventListener('pointerup', up);
+    vp.addEventListener('pointercancel', up);
+
+    vp.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      lastInteract = performance.now();
+      s = clamp(s * Math.exp(-e.deltaY * 0.0012), 0.45, 2.4);
+      schedule();
+    }, { passive: false });
+
+    function reset() { lastInteract = performance.now(); rx = DEF.rx; rz = DEF.rz; s = DEF.s; ease(); apply(); }
+    vp.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) reset(); });
+    document.getElementById('iso-reset').addEventListener('click', reset);
+    document.getElementById('iso-in').addEventListener('click', function () { lastInteract = performance.now(); s = clamp(s * 1.25, 0.45, 2.4); ease(); apply(); });
+    document.getElementById('iso-out').addEventListener('click', function () { lastInteract = performance.now(); s = clamp(s / 1.25, 0.45, 2.4); ease(); apply(); });
+
+    /* ---- The worked example: one git request, served — synced with the packet ---- */
+    var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var pktReq = document.getElementById('pkt-req');
+    var pktRes = document.getElementById('pkt-res');
+    var ripReq = document.getElementById('rip-req');
+    var ripRes = document.getElementById('rip-res');
+    var steps = Array.prototype.slice.call(document.querySelectorAll('.tstep'));
+
+    function setStep(i) {
+      steps.forEach(function (el, idx) { el.classList.toggle('on', idx === i); });
+    }
+    function fire(el) {
+      el.classList.remove('go');
+      void el.offsetWidth;
+      el.classList.add('go');
+    }
+    function put(el, x, y, z, sc) {
+      el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) scale(' + (sc || 1) + ')';
+    }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    if (RM) {
+      var si = 0;
+      setStep(0);
+      setInterval(function () { si = (si + 1) % 4; setStep(si); }, 1800);
+    } else {
+      var T = 6600, tl = 0, lastF = performance.now();
+      var firedLaptop = false, firedBrowser = false;
+      function frame(now) {
+        var dt = Math.min(now - lastF, 50);
+        lastF = now;
+        if (!pts.size && now - lastInteract > 4000) { rz += dt * 0.0015; apply(); }
+        tl = (tl + dt) % T;
+        var t = tl;
+        if (t < dt) { firedLaptop = false; firedBrowser = false; }
+        var pulse = 1 + 0.18 * Math.sin(now / 110);
+        if (t < 900)       { setStep(0); pktReq.style.opacity = 1; pktRes.style.opacity = 0; put(pktReq, -60, -60, 226, pulse); }
+        else if (t < 1800) { setStep(0); put(pktReq, -60, -60, lerp(226, 118, (t - 900) / 900), 1); }
+        else if (t < 2600) { setStep(1); put(pktReq, -60, -60, 118, pulse); }
+        else if (t < 3500) { setStep(1); put(pktReq, -60, -60, lerp(118, 8, (t - 2600) / 900), 1); }
+        else if (t < 4400) { setStep(2); if (!firedLaptop) { firedLaptop = true; fire(ripReq); } put(pktReq, -60, -60, 8, pulse); }
+        else if (t < 5900) { setStep(3); pktReq.style.opacity = 0; pktRes.style.opacity = 1; put(pktRes, 60, 60, lerp(8, 226, (t - 4400) / 1500), 1); }
+        else               { setStep(3); if (!firedBrowser) { firedBrowser = true; fire(ripRes); } put(pktRes, 60, 60, 226, pulse); }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+  })();
+</script>
+
+</body>
+</html>
