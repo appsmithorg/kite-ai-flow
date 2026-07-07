@@ -254,6 +254,13 @@
   .typingline em { font-style: normal; margin-left: 5px; }
   .typingline em b { font-weight: 700; color: var(--text-2); }
 
+  /* Streaming reveal — Kite's replies stream in token-by-token (chat.update style),
+     with a blinking caret, and any attachment card/reactions holds back until the
+     text has finished landing. */
+  .msg.streaming .card, .msg.streaming .reacts { display: none; }
+  .txt.streamcaret::after { content: "▋"; color: var(--slack-hi); font-weight: 400; margin-left: 1px; animation: streamblink 1s steps(1) infinite; }
+  @keyframes streamblink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
   /* Grouped (compact) consecutive messages, like real Slack */
   .msg.compact { margin-bottom: 2px; padding-top: 2px; padding-bottom: 2px; }
   .msg.compact .avsp { width: 38px; position: relative; }
@@ -1910,6 +1917,51 @@
     timers.push(iv);
   }
 
+  /* Kite's replies stream in like a real AI app: post the message, then reveal the
+     text word-by-word (the way an assistant does chat.update as tokens arrive).
+     We keep every tag intact by walking the rendered text nodes and filling them
+     progressively, then let cards/reactions animate in once the text has landed. */
+  function streamKite(el, done) {
+    var txt = el.querySelector('.txt');
+    if (!txt) { done(); return; }
+    var nodes = [];
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) { if (c.nodeValue.length) nodes.push(c); }
+        else if (c.nodeType === 1) walk(c);
+      }
+    })(txt);
+    var vals = nodes.map(function (n) { return n.nodeValue; });
+    var concat = vals.join('');
+    var total = concat.length;
+    if (!total) { done(); return; }
+    nodes.forEach(function (n) { n.nodeValue = ''; });
+    txt.classList.add('streamcaret');
+
+    function apply(count) {
+      var rem = count;
+      for (var i = 0; i < nodes.length; i++) {
+        var len = vals[i].length;
+        if (rem >= len) { nodes[i].nodeValue = vals[i]; rem -= len; }
+        else { nodes[i].nodeValue = rem > 0 ? vals[i].slice(0, rem) : ''; rem = 0; }
+      }
+    }
+
+    /* longer messages stream a little faster so nothing drags */
+    var burst = total > 220 ? 4 : 2;
+    var pos = 0;
+    (function tick() {
+      var next = Math.min(total, pos + burst);
+      /* snap to the end of the current word so we reveal token-by-token */
+      while (next < total && !/\s/.test(concat.charAt(next - 1))) next++;
+      pos = next;
+      apply(pos);
+      scrollDown();
+      if (pos >= total) { txt.classList.remove('streamcaret'); done(); return; }
+      timers.push(setTimeout(tick, 34));
+    })();
+  }
+
   function appendMessage(m, done) {
     var tid = activeThread;
     var land = function () {
@@ -1923,10 +1975,23 @@
       var tl = byId('typingline');
       if (tl) tl.classList.add('on');
       scrollDown();
+      /* the typing indicator is the "thinking" beat before the first token */
       later(function () {
         if (tl) tl.classList.remove('on');
-        land();
-      }, 900);
+        var el = appendRendered(msgs, m, false);
+        bumpCount(tid, m.ts);
+        el.classList.add('streaming');
+        scrollDown();
+        streamKite(el, function () {
+          el.classList.remove('streaming');
+          el.querySelectorAll('.card, .reacts').forEach(function (x) {
+            x.style.animation = 'msgin .32s cubic-bezier(0.2,0.8,0.2,1)';
+          });
+          runCardAnims(el);
+          scrollDown();
+          done();
+        });
+      }, 600);
     } else {
       typeUser(m, land);
     }
