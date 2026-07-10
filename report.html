@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kite AI — Conversation consistency report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+
+<style>
+  :root {
+    --bg:        #fafaf6;
+    --bg-2:      #f4f2eb;
+    --panel:     #ffffff;
+    --ink:       #0a0a0a;
+    --text:      #1a1a1a;
+    --text-2:    #4a4a4a;
+    --muted:     #8a8a8a;
+    --faint:     #c9c9c9;
+    --border:    #e8e5dc;
+    --border-2:  #d8d4c8;
+    --border-3:  #b9b4a4;
+    --dot:       rgba(0,0,0,0.045);
+    --green:      #047857;
+    --green-soft: #ecfdf5;
+    --green-tint: #d1fae5;
+    --green-line: #6ee7b7;
+    --amber:      #a16207;
+    --amber-soft: #fefce8;
+    --amber-line: #fcd34d;
+    --red:        #b91c1c;
+    --red-soft:   #fef2f2;
+    --red-line:   #fca5a5;
+    --blue:       #1d4ed8;
+    --blue-bright:#2563eb;
+    --blue-soft:  #eff6ff;
+    --blue-line:  #93c5fd;
+    --gold:       #92400e;
+    --gold-bright:#d97706;
+    --gold-soft:  #fffbeb;
+    --gold-tint:  #fef3c7;
+    --gold-line:  #f59e0b;
+    --shadow-sm:  0 1px 0 rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md:  0 1px 0 rgba(0,0,0,0.02), 0 8px 24px rgba(0,0,0,0.06);
+    --shadow-lg:  0 1px 0 rgba(0,0,0,0.02), 0 20px 60px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.011em;
+    position: relative;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(1400px 800px at 50% 0%, #000 30%, transparent 80%);
+            mask-image: radial-gradient(1400px 800px at 50% 0%, #000 30%, transparent 80%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .meshbg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .blob { position: absolute; width: 700px; height: 700px; border-radius: 50%; filter: blur(120px); opacity: 0.22; animation: drift 20s ease-in-out infinite; }
+  .blob.b1 { background: var(--red-line);  top: -200px;  left: -200px; }
+  .blob.b2 { background: var(--blue-line); bottom: 0;    right: -200px; animation-delay: -7s; }
+  .blob.b3 { background: var(--gold-line); top: 40%;    left: 40%;     animation-delay: -14s; opacity: 0.15; }
+  @keyframes drift { 0%, 100% { transform: translate(0,0) scale(1); } 50% { transform: translate(80px, -60px) scale(1.15); } }
+
+  .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 32px 24px 80px; }
+  ::selection { background: var(--gold-tint); color: var(--ink); }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 16px; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 40px; padding: 10px 14px;
+    background: rgba(255,255,255,0.78);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+  .mark { width: 36px; height: 36px; border-radius: 9px; background: var(--ink); display: grid; place-items: center; box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 6px 14px rgba(0,0,0,0.12); position: relative; overflow: hidden; }
+  .mark::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,0.18), transparent 40%); }
+  .mark svg { width: 18px; height: 18px; color: #fff; position: relative; z-index: 1; }
+  .brand-text .t { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand-text .s { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nav a { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-2); text-decoration: none; padding: 7px 12px; border-radius: 9px; border: 1px solid transparent; transition: background .2s ease, color .2s ease; }
+  .nav a:hover { background: var(--bg-2); color: var(--ink); }
+  .nav a.active { background: var(--ink); color: #fff; }
+  @media (max-width: 720px) { .nav a { padding: 6px 9px; font-size: 10.5px; } .brand-text .s { display: none; } }
+
+  /* Hero */
+  .hero { margin-bottom: 12px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.18em; margin-bottom: 16px; display: inline-flex; align-items: center; gap: 10px; }
+  .eyebrow::before { content: ""; width: 18px; height: 1px; background: linear-gradient(90deg, transparent, var(--text-2)); }
+  h1 { margin: 0; font-family: 'Fraunces', 'Inter', serif; font-size: clamp(34px, 5.4vw, 56px); font-weight: 500; letter-spacing: -0.034em; line-height: 1.02; color: var(--ink); }
+  h1 .red { color: var(--red); font-style: italic; font-weight: 500; }
+  h1 .light { color: #a7a194; font-weight: 500; }
+  .reveal { opacity: 0; transform: translateY(20px); }
+  .reveal.in { opacity: 1; transform: translateY(0); transition: opacity .8s ease, transform .8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .dek { margin: 22px 0 0; color: var(--text-2); font-size: 15px; max-width: 800px; line-height: 1.65; }
+  .dek strong { color: var(--ink); font-weight: 600; }
+  .dek code { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--bg-2); padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--ink); }
+
+  /* Meta bar */
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .meta .chip { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-2); background: rgba(255,255,255,0.85); border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; }
+  .meta .chip b { color: var(--ink); font-weight: 700; }
+
+  /* Verdict banner */
+  .verdict { display: flex; align-items: center; gap: 14px; margin-top: 22px; padding: 16px 20px; border-radius: 14px; background: linear-gradient(135deg, var(--red-soft), #ffffff); border: 1px solid var(--red-line); box-shadow: var(--shadow-sm); }
+  .verdict .vb { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; background: var(--red); padding: 5px 9px; border-radius: 6px; white-space: nowrap; }
+  .verdict .vt { font-size: 13.5px; color: var(--text); line-height: 1.55; }
+  .verdict .vt strong { color: var(--ink); font-weight: 600; }
+
+  /* Section header */
+  .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin: 44px 0 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .section-head .kicker { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.18em; margin-bottom: 8px; font-weight: 600; }
+  .section-head h2 { margin: 0; font-family: 'Fraunces', serif; font-size: clamp(26px, 4vw, 34px); font-weight: 500; letter-spacing: -0.027em; line-height: 1.1; color: var(--ink); }
+  .section-head h2 em { font-style: italic; color: var(--red); font-weight: 500; }
+  .section-head .right { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); text-align: right; line-height: 1.5; }
+  @media (max-width: 720px) { .section-head { flex-direction: column; align-items: flex-start; gap: 10px; } .section-head .right { text-align: left; } }
+
+  /* Finding cards */
+  .findings { display: flex; flex-direction: column; gap: 16px; }
+  .finding {
+    position: relative; overflow: hidden;
+    background: rgba(255,255,255,0.9);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 22px 22px; box-shadow: var(--shadow-sm);
+    transition: transform .25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow .25s ease, border-color .2s ease;
+  }
+  .finding:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .finding::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .finding.sev-high::after   { background: linear-gradient(90deg, var(--red), var(--red-line)); }
+  .finding.sev-med::after    { background: linear-gradient(90deg, var(--gold-bright), var(--gold-line)); }
+  .finding.sev-low::after    { background: linear-gradient(90deg, var(--blue), var(--blue-line)); }
+
+  .finding-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+  .finding-id { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #fff; padding: 4px 10px; border-radius: 6px; letter-spacing: 0.08em; }
+  .sev-high .finding-id { background: var(--red); }
+  .sev-med  .finding-id { background: var(--gold-bright); }
+  .sev-low  .finding-id { background: var(--blue); }
+  .sev-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; font-weight: 700; margin-left: auto; }
+  .sev-high .sev-tag { color: var(--red); }
+  .sev-med  .sev-tag { color: var(--gold); }
+  .sev-low  .sev-tag { color: var(--blue); }
+  .finding h3 { margin: 6px 0 6px; font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; color: var(--ink); letter-spacing: -0.02em; line-height: 1.22; }
+  .finding > p { margin: 0 0 4px; font-size: 13.5px; line-height: 1.6; color: var(--text); }
+  .finding p code, .quote code { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; background: var(--bg-2); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); color: var(--ink); }
+
+  /* opposing quotes */
+  .quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .quote { border-radius: 11px; padding: 12px 14px; font-size: 12.5px; line-height: 1.55; color: var(--text); background: var(--bg-2); border: 1px solid var(--border-2); }
+  .quote .qh { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .quote.a { background: var(--green-soft); border-color: var(--green-line); }
+  .quote.a .qh { color: var(--green); }
+  .quote.b { background: var(--red-soft); border-color: var(--red-line); }
+  .quote.b .qh { color: var(--red); }
+  .quote em { font-style: normal; color: var(--ink); font-weight: 600; }
+  @media (max-width: 640px) { .quotes { grid-template-columns: 1fr; } }
+
+  .finding .why { margin-top: 14px; padding: 10px 12px; background: var(--gold-soft); border-radius: 8px; border-left: 3px solid var(--gold-bright); font-size: 12px; color: var(--text); line-height: 1.55; }
+  .finding .why::before { content: "→ Why it matters"; display: block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; color: var(--gold); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+
+  /* Root cause */
+  .crux { margin-top: 8px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; background: linear-gradient(135deg, var(--gold-soft), var(--gold-tint)); border: 1px solid var(--gold-line); border-radius: 14px; padding: 18px 22px; position: relative; overflow: hidden; }
+  .crux::before { content: "!"; position: absolute; font-family: 'Fraunces', serif; font-size: 220px; color: rgba(245,158,11,0.08); top: -70px; right: 6px; line-height: 1; }
+  .crux-tag { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.16em; font-weight: 700; background: rgba(255,255,255,0.7); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--gold-line); white-space: nowrap; }
+  .crux-text { font-size: 14px; line-height: 1.6; color: var(--text); position: relative; z-index: 1; }
+  .crux-text strong { color: var(--ink); font-weight: 600; }
+  @media (max-width: 640px) { .crux { grid-template-columns: 1fr; } }
+
+  /* Recommendations */
+  .recs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .rec { background: rgba(255,255,255,0.9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow-sm); border-left: 3px solid var(--green); transition: transform .25s ease, box-shadow .25s ease; }
+  .rec:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .rec .k { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--green); margin-bottom: 6px; }
+  .rec h4 { margin: 0 0 6px; font-family: 'Fraunces', serif; font-size: 16px; font-weight: 600; letter-spacing: -0.018em; color: var(--ink); line-height: 1.25; }
+  .rec p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+  .rec p code { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; background: var(--bg-2); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); color: var(--ink); }
+  @media (max-width: 640px) { .recs { grid-template-columns: 1fr; } }
+
+  .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+  .footer .attr { color: var(--text-2); }
+  .footer a { color: var(--text-2); text-decoration: none; border-bottom: 1px dashed var(--border-2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    .blob { animation: none; }
+  }
+  @media (max-width: 720px) { .wrap { padding: 16px 14px 60px; } .topbar { padding: 8px 10px; } }
+
+  /* Slack share popover — appears on text selection */
+  .slack-share { position: fixed; z-index: 200; display: none; align-items: center; gap: 8px; padding: 9px 13px; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: -0.005em; color: #fff; background: #4a154b; border: 1px solid rgba(255,255,255,0.14); border-radius: 11px; box-shadow: 0 12px 30px rgba(0,0,0,0.28); cursor: pointer; transform: translate(-50%, calc(-100% - 9px)); -webkit-font-smoothing: antialiased; }
+  .slack-share.on { display: inline-flex; }
+  .slack-share:hover { background: #611f69; }
+  .slack-share::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 12px; height: 12px; background: #4a154b; border-right: 1px solid rgba(255,255,255,0.14); border-bottom: 1px solid rgba(255,255,255,0.14); transform: translateX(-50%) rotate(45deg); }
+  .slack-share:hover::after { background: #611f69; }
+  .slack-share svg { width: 16px; height: 16px; position: relative; z-index: 1; }
+  .slack-share span { position: relative; z-index: 1; white-space: nowrap; }
+  @media (prefers-reduced-motion: no-preference) { .slack-share { transition: opacity .14s ease; } }
+</style>
+</head>
+<body>
+
+<div class="meshbg" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="brand" href="index.html">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2 L19 9 L12 22 L5 9 Z"/>
+          <line x1="12" y1="2" x2="12" y2="22"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="t">Kite AI</div>
+        <div class="s">GitHub integration · consistency report</div>
+      </div>
+    </a>
+    <nav class="nav">
+      <a href="index.html">Architecture</a>
+      <a href="design.html">Architecture v2</a>
+      <a href="storage.html">Storage &amp; sync</a>
+      <a href="flow.html">The product flow</a>
+      <a href="slack.html">Slack demo</a>
+      <a href="report.html" class="active">Consistency report</a>
+    </nav>
+  </div>
+
+  <div class="hero">
+    <div class="eyebrow reveal">Consistency review · Slack transcript · 2026-07-10</div>
+    <h1 class="reveal">One user, one question,<br><span class="red">two opposite answers.</span> <span class="light">The threads don't share a memory.</span></h1>
+    <p class="dek reveal">A review of the <a href="slack.html" style="color:var(--red);font-weight:600;text-decoration:none;border-bottom:1px solid var(--red-line);">Slack transcript</a> between Subhrashis Das and Kite. The conversation runs as several <strong>parallel threads</strong> with the same user, and Kite answers each one as if it has no memory of the others. The result is a set of flat contradictions — sometimes a minute apart — most sharply on whether a GitHub repo for the site even exists. This page collects the disjoints, ordered by severity, plus the root cause and what to fix.</p>
+
+    <div class="meta reveal">
+      <span class="chip"><b>Source</b> · Slack, #kite thread</span>
+      <span class="chip"><b>Window</b> · 11:20 AM – 1:12 PM</span>
+      <span class="chip"><b>Threads</b> · 6 parallel</span>
+      <span class="chip"><b>Findings</b> · 6</span>
+    </div>
+
+    <div class="verdict reveal">
+      <span class="vb">Verdict</span>
+      <span class="vt">The problem isn't one wrong answer — it's that concurrent threads <strong>reconstruct shared facts from scratch</strong> (connected tools, canonical repo, prior actions) and land on different ones. In one thread Kite is opening GitHub PRs; in another, minutes later, it swears no repo exists.</span>
+    </div>
+  </div>
+
+  <!-- Findings -->
+  <div class="section-head">
+    <div>
+      <div class="kicker">The disjoints · ranked by severity</div>
+      <h2>What <em>contradicts.</em></h2>
+    </div>
+    <div class="right">6 findings<br>high → low</div>
+  </div>
+
+  <div class="findings">
+
+    <article class="finding sev-high reveal">
+      <div class="finding-head">
+        <span class="finding-id">F1</span>
+        <span class="sev-tag">High · direct contradiction</span>
+      </div>
+      <h3>"Does a GitHub repo for the site exist?" — Kite says both</h3>
+      <p>Asked by the same user across three threads, roughly a minute apart, Kite gives opposite answers.</p>
+      <div class="quotes">
+        <div class="quote a">
+          <div class="qh"><span>Repo thread</span><span>11:29–11:34</span></div>
+          Names <em>appsmithorg/kite-website</em> as the live repo, lists sibling repos, and opens <em>README PR #13</em> against it.
+        </div>
+        <div class="quote b">
+          <div class="qh"><span>Conference thread</span><span>11:33</span></div>
+          "I don't see a GitHub repo link recorded anywhere for the kite.ai website. It's built and hosted through Kite's own platform rather than a repo."
+        </div>
+        <div class="quote b">
+          <div class="qh"><span>Hello-world thread</span><span>1:11 PM</span></div>
+          "No GitHub repo here. That Hello World site (and the main kite.ai site) are built and hosted directly on Kite's own platform, not deployed from a GitHub repo."
+        </div>
+      </div>
+      <div class="why">These reach the same person within minutes. One thread is actively making GitHub PRs while another denies any repo exists — the single most damaging inconsistency for trust.</div>
+    </article>
+
+    <article class="finding sev-high reveal">
+      <div class="finding-head">
+        <span class="finding-id">F2</span>
+        <span class="sev-tag">High · incompatible facts</span>
+      </div>
+      <h3>What/where is the marketing site? — three answers</h3>
+      <div class="quotes">
+        <div class="quote">
+          <div class="qh"><span>Repo thread</span></div>
+          <em>kite.ai</em>, Next.js, deployed on <em>Vercel</em>, from <code>appsmithorg/kite-website</code>.
+        </div>
+        <div class="quote">
+          <div class="qh"><span>Conference thread · 11:33</span></div>
+          <em>kite-v3.kite.space</em>, "managed through the builder."
+        </div>
+        <div class="quote">
+          <div class="qh"><span>Access thread · 4:38</span></div>
+          Connected tools list names <em>Webflow</em> as "your site."
+        </div>
+      </div>
+      <div class="why">Webflow vs. Next.js-on-Vercel is a fundamental contradiction about how the site is built — not a wording difference.</div>
+    </article>
+
+    <article class="finding sev-med reveal">
+      <div class="finding-head">
+        <span class="finding-id">F3</span>
+        <span class="sev-tag">Medium · forked state</span>
+      </div>
+      <h3>"Hello World" lives in three unreconciled places</h3>
+      <p>A single request forks into three homes, each described as the real one:</p>
+      <div class="quotes">
+        <div class="quote">
+          <div class="qh"><span>11:42</span></div>
+          A <em>draft page</em> at <code>/hello-world</code> inside the "Kite Official Website" codebase.
+        </div>
+        <div class="quote">
+          <div class="qh"><span>11:59</span></div>
+          A <em>standalone deploy</em> at <code>hello-world-demo.kite.space</code>, "not deployed from a GitHub repo."
+        </div>
+        <div class="quote">
+          <div class="qh"><span>1:12 PM</span></div>
+          "Create a repo and save it" — a <em>third home</em>, contradicting the "hosted directly" claim.
+        </div>
+      </div>
+      <div class="why">Nothing reconciles the three; the user is left unsure which artifact is canonical or where their work actually lives.</div>
+    </article>
+
+    <article class="finding sev-med reveal">
+      <div class="finding-head">
+        <span class="finding-id">F4</span>
+        <span class="sev-tag">Medium · unresolved ambiguity</span>
+      </div>
+      <h3>Canonical repo never resolved</h3>
+      <p>Kite flags five similarly-named repos — <code>kite-website</code>, <code>kite-ai-website</code>, <code>kite-website-test</code>, <code>kite-website-test-2</code>, <code>kite-homepage-temp</code> — then writes READMEs into <strong>two different ones</strong> (<code>kite-website</code> PR #13 and <code>kite-website-test</code>) without ever confirming which is canonical.</p>
+      <div class="why">Work lands in repos that may be throwaway/test builds; "which is the real one" is raised but never answered.</div>
+    </article>
+
+    <article class="finding sev-med reveal">
+      <div class="finding-head">
+        <span class="finding-id">F5</span>
+        <span class="sev-tag">Medium · dropped delivery</span>
+      </div>
+      <h3>A message silently dropped for ~5 hours</h3>
+      <p>"What access do you have?" (11:39 AM) got <strong>no reply until the user nudged at 4:37 PM</strong> — "Didn't get any reply." — while Kite was actively working other threads the entire interval.</p>
+      <div class="why">A question can vanish with no acknowledgement or failure signal; the user has to notice and chase it.</div>
+    </article>
+
+    <article class="finding sev-low reveal">
+      <div class="finding-head">
+        <span class="finding-id">F6</span>
+        <span class="sev-tag">Low · flag, not verified</span>
+      </div>
+      <h3>Access widened to external addresses on an in-chat claim</h3>
+      <p>The Appsmith research brief was made viewable by <code>appsmith.com</code> email addresses because "the request came from Arpit at Appsmith." An internal competitive/research brief opened to external addresses on the strength of an unverified, in-conversation claim of identity is worth a deliberate review — separate from the consistency issues above.</p>
+      <div class="why">Trust/authorization decision made implicitly; flagged for a human to confirm rather than asserted as a bug.</div>
+    </article>
+
+  </div>
+
+  <!-- Root cause -->
+  <div class="section-head">
+    <div>
+      <div class="kicker">Why it happens</div>
+      <h2>The root <em>cause.</em></h2>
+    </div>
+  </div>
+
+  <div class="crux reveal">
+    <span class="crux-tag">! No shared state</span>
+    <div class="crux-text">
+      The threads behave like <strong>N independent agents with no common memory</strong>. There is no single source of truth for (1) which external tools are connected — GitHub? Webflow? Vercel? — (2) the canonical repo and deployment target for the site, or (3) what actions sibling threads already took. Each thread rebuilds these facts from scratch and lands somewhere different. Everything in the findings above is a symptom of this one gap.
+    </div>
+  </div>
+
+  <!-- Recommendations -->
+  <div class="section-head">
+    <div>
+      <div class="kicker">What to fix</div>
+      <h2>The <em>recommendations.</em></h2>
+    </div>
+    <div class="right">5 fixes</div>
+  </div>
+
+  <div class="recs">
+    <div class="rec reveal">
+      <div class="k">01 · shared registry</div>
+      <h4>Shared connector state</h4>
+      <p>One authoritative answer to "is GitHub connected?" and "what tools are linked?", read by every concurrent thread — not re-derived per thread.</p>
+    </div>
+    <div class="rec reveal">
+      <div class="k">02 · source of truth</div>
+      <h4>Canonical target record</h4>
+      <p>A single record for the site's <code>repo + host + framework</code> so every thread cites the same one instead of guessing Vercel / builder / Webflow.</p>
+    </div>
+    <div class="rec reveal">
+      <div class="k">03 · cross-thread</div>
+      <h4>Action awareness</h4>
+      <p>Threads see what siblings already did, so "create hello world" doesn't fork into three homes and duplicate work.</p>
+    </div>
+    <div class="rec reveal">
+      <div class="k">04 · reliability</div>
+      <h4>Delivery guarantee</h4>
+      <p>A question can't be silently dropped for hours; every inbound gets an ack or a visible failure.</p>
+    </div>
+    <div class="rec reveal">
+      <div class="k">05 · trust</div>
+      <h4>Authorization gate</h4>
+      <p>An explicit identity/authorization check before widening access to internal material to external addresses.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="attr">Kite AI · conversation consistency report · prepared 2026-07-10</span>
+    <span>Source: <a href="slack.html">Slack demo transcript</a></span>
+  </div>
+
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // Reveal on scroll
+    var reveals = document.querySelectorAll('.reveal');
+    if (window.gsap && window.ScrollTrigger) {
+      reveals.forEach(function (el, i) {
+        gsap.to(el, {
+          opacity: 1, y: 0, duration: 0.8, ease: 'power2.out',
+          scrollTrigger: { trigger: el, start: 'top 92%', once: true }
+        });
+      });
+    } else {
+      // Fallback: IntersectionObserver
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { threshold: 0.1 });
+      reveals.forEach(function (el) { io.observe(el); });
+    }
+  });
+</script>
+
+<script>
+  /* Select any text → "Message in Slack and Paste the message": copy the selection and open the channel to paste. */
+  (function () {
+    var SLACK_CHANNEL_URL = "https://theappsmith.slack.com/archives/C096ZSKDDL5";
+    var btn = document.createElement('button');
+    btn.className = 'slack-share';
+    btn.type = 'button';
+    btn.innerHTML = '<svg viewBox="0 0 122.8 122.8" aria-hidden="true">' +
+      '<path d="M25.8 77.6c0 7.1-5.8 12.9-12.9 12.9S0 84.7 0 77.6s5.8-12.9 12.9-12.9h12.9v12.9z" fill="#E01E5A"/>' +
+      '<path d="M32.3 77.6c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9v32.3c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V77.6z" fill="#E01E5A"/>' +
+      '<path d="M45.2 25.8c-7.1 0-12.9-5.8-12.9-12.9S38.1 0 45.2 0s12.9 5.8 12.9 12.9v12.9H45.2z" fill="#36C5F0"/>' +
+      '<path d="M45.2 32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H12.9C5.8 58.1 0 52.3 0 45.2s5.8-12.9 12.9-12.9h32.3z" fill="#36C5F0"/>' +
+      '<path d="M97 45.2c0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.9 12.9H97V45.2z" fill="#2EB67D"/>' +
+      '<path d="M90.5 45.2c0 7.1-5.8 12.9-12.9 12.9s-12.9-5.8-12.9-12.9V12.9C64.7 5.8 70.5 0 77.6 0s12.9 5.8 12.9 12.9v32.3z" fill="#2EB67D"/>' +
+      '<path d="M77.6 97c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9-12.9-5.8-12.9-12.9V97h12.9z" fill="#ECB22E"/>' +
+      '<path d="M77.6 90.5c-7.1 0-12.9-5.8-12.9-12.9s5.8-12.9 12.9-12.9h32.3c7.1 0 12.9 5.8 12.9 12.9s-5.8 12.9-12.9 12.9H77.6z" fill="#ECB22E"/>' +
+      '</svg><span>Message in Slack and Paste the message</span>';
+    document.body.appendChild(btn);
+    var label = btn.querySelector('span');
+    var lastText = '';
+
+    function hide() { btn.classList.remove('on'); }
+
+    function showForSelection() {
+      var sel = window.getSelection();
+      var text = sel ? sel.toString().trim() : '';
+      if (!text || !sel.rangeCount) { hide(); return; }
+      var rect = sel.getRangeAt(0).getBoundingClientRect();
+      if (!rect || (rect.width === 0 && rect.height === 0)) { hide(); return; }
+      lastText = text;
+      label.textContent = 'Message in Slack and Paste the message';
+      btn.style.left = (rect.left + rect.width / 2) + 'px';
+      btn.style.top = rect.top + 'px';
+      btn.classList.add('on');
+    }
+
+    document.addEventListener('mouseup', function () { setTimeout(showForSelection, 10); });
+    document.addEventListener('keyup', function (e) { if (e.shiftKey || e.key === 'Escape') setTimeout(showForSelection, 10); });
+    document.addEventListener('selectionchange', function () {
+      var s = window.getSelection();
+      if (!s || !s.toString().trim()) hide();
+    });
+    btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    btn.addEventListener('click', function () {
+      copyText(lastText);
+      label.textContent = 'Copied — paste in Slack';
+      window.open(SLACK_CHANNEL_URL, '_blank', 'noopener');
+      setTimeout(hide, 1300);
+    });
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+      } else { fallbackCopy(text); }
+    }
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+  })();
+</script>
+
+</body>
+</html>
